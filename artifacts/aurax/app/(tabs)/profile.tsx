@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useRef } from "react";
-import { Animated, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScoreRing } from "@/components/ScoreRing";
@@ -11,12 +13,20 @@ import { fonts } from "@/constants/typography";
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
+const SETTINGS = [
+  { icon: "notifications-outline" as const, label: "Notifications", color: "#7C3AED" },
+  { icon: "moon-outline" as const, label: "Dark Mode", color: "#06B6D4" },
+  { icon: "shield-checkmark-outline" as const, label: "Privacy", color: "#22C55E" },
+  { icon: "help-circle-outline" as const, label: "Help & Feedback", color: "#F59E0B" },
+];
+
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === "web";
+  const router = useRouter();
   const { user, personality, missions, activeVersionId, versions } = useApp();
-  const topPad = isWeb ? 67 : insets.top;
+  const topPad = isWeb ? 60 : insets.top;
   const bottomPad = isWeb ? 34 : 0;
 
   const pageAnim = useRef(new Animated.Value(0)).current;
@@ -25,13 +35,13 @@ export default function ProfileScreen() {
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(pageAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
-      Animated.timing(statsAnim, { toValue: 1, duration: 340, delay: 70, useNativeDriver: true }),
-      Animated.timing(dashAnim, { toValue: 1, duration: 360, delay: 130, useNativeDriver: true }),
+      Animated.timing(pageAnim, { toValue: 1, duration: 280, useNativeDriver: true }),
+      Animated.timing(statsAnim, { toValue: 1, duration: 320, delay: 70, useNativeDriver: true }),
+      Animated.timing(dashAnim, { toValue: 1, duration: 340, delay: 130, useNativeDriver: true }),
     ]).start();
   }, []);
 
-  const fadeSlide = (anim: Animated.Value, offset = 16) => ({
+  const fadeSlide = (anim: Animated.Value, offset = 14) => ({
     opacity: anim,
     transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [offset, 0] }) }],
   });
@@ -50,9 +60,7 @@ export default function ProfileScreen() {
         contentContainerStyle={[styles.scroll, { paddingTop: topPad + 20, paddingBottom: bottomPad + 110 }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.pageTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
-          Profile
-        </Text>
+        <Text style={[styles.pageTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>Profile</Text>
 
         {/* Avatar */}
         <Animated.View style={[styles.avatarSection, fadeSlide(pageAnim)]}>
@@ -67,9 +75,11 @@ export default function ProfileScreen() {
             {user.name}
           </Text>
           {activeVersion && (
-            <Text style={[styles.versionTag, { color: colors.primary, fontFamily: fonts.bold }]}>
-              {activeVersion.name}
-            </Text>
+            <View style={[styles.versionChip, { backgroundColor: activeVersion.gradientColors[0] + "14", borderColor: activeVersion.gradientColors[0] + "30" }]}>
+              <Text style={[styles.versionChipText, { color: activeVersion.gradientColors[0], fontFamily: fonts.bold }]}>
+                {activeVersion.name}
+              </Text>
+            </View>
           )}
           <View style={styles.xpWrap}>
             <XPBar xp={user.xp} xpToNext={user.xpToNext} level={user.level} />
@@ -93,7 +103,7 @@ export default function ProfileScreen() {
                 i < 2 && { borderBottomWidth: StyleSheet.hairlineWidth },
               ]}
             >
-              <Ionicons name={s.icon} size={18} color={s.color} />
+              <Ionicons name={s.icon} size={17} color={s.color} />
               <Text style={[styles.statNum, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
                 {s.value}
               </Text>
@@ -104,8 +114,8 @@ export default function ProfileScreen() {
           ))}
         </Animated.View>
 
-        {/* Charisma */}
         <Animated.View style={fadeSlide(dashAnim, 12)}>
+          {/* Charisma */}
           <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
             Charisma
           </Text>
@@ -113,7 +123,7 @@ export default function ProfileScreen() {
           {hasPersonality && charismaScore !== null ? (
             <>
               <View style={styles.ringRow}>
-                <ScoreRing score={charismaScore} size={130} strokeWidth={6} label="SCORE" color={colors.primary} />
+                <ScoreRing score={charismaScore} size={120} strokeWidth={6} label="SCORE" color={colors.primary} />
                 <View style={styles.ringSide}>
                   <Text style={[styles.ringSideTitle, { color: colors.foreground, fontFamily: fonts.bold }]}>
                     {charismaScore >= 80 ? "Elite presence" : charismaScore >= 60 ? "Growing strong" : "Just getting started"}
@@ -123,7 +133,7 @@ export default function ProfileScreen() {
                   </Text>
                 </View>
               </View>
-              <View style={{ marginTop: 20 }}>
+              <View style={styles.barsWrap}>
                 <StatBar label="Confidence" value={personality.confidence} color={colors.primary} delay={0} />
                 <StatBar label="Expressiveness" value={personality.expressiveness} color={colors.neonPink} delay={80} />
                 <StatBar label="Presence" value={personality.presence} color="#06B6D4" delay={160} />
@@ -131,12 +141,19 @@ export default function ProfileScreen() {
               </View>
             </>
           ) : (
-            <View style={[styles.emptyCard, { borderColor: colors.border }]}>
-              <Ionicons name="scan-outline" size={26} color={colors.mutedForeground} />
+            <TouchableOpacity
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/scan"); }}
+              style={[styles.emptyCard, { borderColor: colors.border }]}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="scan-outline" size={24} color={colors.mutedForeground} />
               <Text style={[styles.emptyText, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
                 Run an AI scan to see your charisma breakdown
               </Text>
-            </View>
+              <Text style={[styles.emptyAction, { color: colors.primary, fontFamily: fonts.bold }]}>
+                Start scan →
+              </Text>
+            </TouchableOpacity>
           )}
 
           {/* Activity */}
@@ -151,7 +168,7 @@ export default function ProfileScreen() {
                   styles.activityBar,
                   {
                     backgroundColor: i < completedMissions ? colors.primary : colors.secondary,
-                    height: i < completedMissions ? 24 + i * 6 : 14,
+                    height: i < completedMissions ? 18 + i * 7 : 12,
                   },
                 ]}
               />
@@ -160,6 +177,29 @@ export default function ProfileScreen() {
           <Text style={[styles.activityLabel, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
             Last 7 days
           </Text>
+
+          {/* Settings */}
+          <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: fonts.extraBold, marginTop: 28 }]}>
+            Settings
+          </Text>
+          <View style={[styles.settingsCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+            {SETTINGS.map((s, i) => (
+              <TouchableOpacity
+                key={s.label}
+                activeOpacity={0.7}
+                onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+                style={[styles.settingRow, { borderBottomColor: colors.border, borderBottomWidth: i < SETTINGS.length - 1 ? StyleSheet.hairlineWidth : 0 }]}
+              >
+                <View style={[styles.settingIcon, { backgroundColor: s.color + "14" }]}>
+                  <Ionicons name={s.icon} size={17} color={s.color} />
+                </View>
+                <Text style={[styles.settingLabel, { color: colors.foreground, fontFamily: fonts.semiBold }]}>
+                  {s.label}
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color={colors.mutedForeground + "40"} />
+              </TouchableOpacity>
+            ))}
+          </View>
         </Animated.View>
       </ScrollView>
     </View>
@@ -175,20 +215,27 @@ const styles = StyleSheet.create({
   avatar: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center" },
   avatarInitial: { fontSize: 26 },
   userName: { fontSize: 22, letterSpacing: -0.3 },
-  versionTag: { fontSize: 13 },
-  xpWrap: { width: "100%", marginTop: 10 },
-  statsGrid: { flexDirection: "row", flexWrap: "wrap", overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, marginBottom: 32 },
+  versionChip: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth },
+  versionChipText: { fontSize: 12 },
+  xpWrap: { width: "100%", marginTop: 8 },
+  statsGrid: { flexDirection: "row", flexWrap: "wrap", overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, marginBottom: 30 },
   statCell: { width: "50%", alignItems: "center", paddingVertical: 18, gap: 5 },
   statNum: { fontSize: 24, letterSpacing: -0.5 },
   statLabel: { fontSize: 9.5, letterSpacing: 1.5, textTransform: "uppercase" },
-  sectionTitle: { fontSize: 19, letterSpacing: -0.3, marginBottom: 16 },
-  ringRow: { flexDirection: "row", alignItems: "center", gap: 20 },
+  sectionTitle: { fontSize: 19, letterSpacing: -0.3, marginBottom: 14 },
+  ringRow: { flexDirection: "row", alignItems: "center", gap: 20, marginBottom: 16 },
   ringSide: { flex: 1, gap: 8 },
-  ringSideTitle: { fontSize: 16, lineHeight: 22 },
-  ringSideSub: { fontSize: 13, lineHeight: 18 },
+  ringSideTitle: { fontSize: 15, lineHeight: 21 },
+  ringSideSub: { fontSize: 12, lineHeight: 17 },
+  barsWrap: { marginBottom: 4 },
   emptyCard: { padding: 28, alignItems: "center", gap: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14 },
   emptyText: { fontSize: 13, textAlign: "center", lineHeight: 18 },
-  activityRow: { flexDirection: "row", gap: 6, alignItems: "flex-end", height: 60, marginBottom: 8 },
+  emptyAction: { fontSize: 13 },
+  activityRow: { flexDirection: "row", gap: 6, alignItems: "flex-end", height: 56, marginBottom: 8 },
   activityBar: { flex: 1, borderRadius: 4 },
-  activityLabel: { fontSize: 12 },
+  activityLabel: { fontSize: 12, marginBottom: 4 },
+  settingsCard: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden", marginBottom: 4 },
+  settingRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 14 },
+  settingIcon: { width: 36, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  settingLabel: { flex: 1, fontSize: 14 },
 });

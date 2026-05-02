@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Animated,
   Platform,
@@ -13,158 +14,172 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { fonts } from "@/constants/typography";
+import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
-interface Leader {
-  rank: number;
-  name: string;
-  level: number;
-  xp: number;
-  streak: number;
-  isMe?: boolean;
-  color: string;
-}
-
-const BOARD: Leader[] = [
-  { rank: 1, name: "Zara K.", level: 14, xp: 8420, streak: 21, color: "#F59E0B" },
-  { rank: 2, name: "Marcus T.", level: 12, xp: 7350, streak: 18, color: "#9CA3AF" },
-  { rank: 3, name: "Priya S.", level: 11, xp: 6890, streak: 14, color: "#D97706" },
-  { rank: 4, name: "Alex M.", level: 8, xp: 3200, streak: 7, color: "#666" },
-  { rank: 5, name: "Jordan L.", level: 6, xp: 2100, streak: 5, color: "#666" },
-  { rank: 6, name: "Sam W.", level: 5, xp: 1800, streak: 3, color: "#666" },
-  { rank: 7, name: "You", level: 1, xp: 0, streak: 0, isMe: true, color: "#7C3AED" },
-];
-
 const CHALLENGES = [
-  { id: "c1", title: "7-Day Streak", desc: "Complete missions every day", xp: 300, progress: 0, total: 7, color: "#F59E0B" },
-  { id: "c2", title: "Conversation Starter", desc: "Start 5 conversations this week", xp: 200, progress: 1, total: 5, color: "#7C3AED" },
-  { id: "c3", title: "Filler-Free Speaker", desc: "Zero fillers in 3 practice sessions", xp: 400, progress: 0, total: 3, color: "#22C55E" },
+  {
+    id: "c1",
+    title: "7-Day Streak",
+    desc: "Complete missions every day this week",
+    xp: 300,
+    progress: 2,
+    total: 7,
+    color: "#F59E0B",
+    icon: "flame" as const,
+  },
+  {
+    id: "c2",
+    title: "Conversation Starter",
+    desc: "Start 5 conversations this week",
+    xp: 200,
+    progress: 1,
+    total: 5,
+    color: "#7C3AED",
+    icon: "chatbubble-outline" as const,
+  },
+  {
+    id: "c3",
+    title: "Filler-Free Speaker",
+    desc: "Zero filler words in 3 practice sessions",
+    xp: 400,
+    progress: 0,
+    total: 3,
+    color: "#22C55E",
+    icon: "mic-outline" as const,
+  },
+  {
+    id: "c4",
+    title: "Presence Master",
+    desc: "Score 75%+ on Camera AI twice",
+    xp: 350,
+    progress: 1,
+    total: 2,
+    color: "#06B6D4",
+    icon: "eye-outline" as const,
+  },
 ];
 
-type Tab = "leaderboard" | "challenges";
+const FEED = [
+  { id: "f1", name: "Zara K.", action: "completed", detail: "Hold Eye Contact", xp: 50, time: "2m ago", color: "#F59E0B" },
+  { id: "f2", name: "Marcus T.", action: "scored", detail: "82% on practice session", xp: 0, time: "14m ago", color: "#9CA3AF" },
+  { id: "f3", name: "Priya S.", action: "hit a", detail: "21-day streak", xp: 0, time: "1h ago", color: "#EC4899" },
+  { id: "f4", name: "Alex M.", action: "completed", detail: "7-Day Challenge", xp: 300, time: "3h ago", color: "#7C3AED" },
+];
 
-// Podium card for top 3
-function PodiumCard({ entry, delay }: { entry: Leader; delay: number }) {
+const TIPS = [
+  "Speak 10% slower than feels natural — it reads as authority",
+  "Hold eye contact for 3 seconds, then look away briefly",
+  "Use people's names — it's instant rapport",
+  "Pause before answering — silence signals confidence",
+];
+
+function ChallengeCard({ ch, index }: { ch: typeof CHALLENGES[0]; index: number }) {
   const colors = useColors();
-  const scaleAnim = useRef(new Animated.Value(0.85)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const anim = useRef(new Animated.Value(0)).current;
+  const pct = ch.progress / ch.total;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.spring(scaleAnim, { toValue: 1, delay, useNativeDriver: true, damping: 14, stiffness: 130 }),
-      Animated.timing(fadeAnim, { toValue: 1, duration: 350, delay, useNativeDriver: true }),
-    ]).start();
+    Animated.timing(anim, {
+      toValue: 1,
+      duration: 380,
+      delay: index * 80,
+      useNativeDriver: true,
+    }).start();
   }, []);
-
-  const isFirst = entry.rank === 1;
-  const avatarSize = isFirst ? 64 : 52;
-  const medalColor = entry.rank === 1 ? "#F59E0B" : entry.rank === 2 ? "#9CA3AF" : "#D97706";
 
   return (
     <Animated.View
       style={[
-        styles.podiumCard,
+        styles.challengeCard,
         {
-          flex: isFirst ? 1.2 : 1,
-          transform: [{ scale: scaleAnim }],
-          opacity: fadeAnim,
-          paddingVertical: isFirst ? 16 : 12,
+          backgroundColor: colors.card,
+          borderColor: pct > 0 ? ch.color + "28" : colors.border,
+          opacity: anim,
+          transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
         },
       ]}
     >
-      <View style={[styles.podiumAvatar, { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2, backgroundColor: entry.color + "1E", borderColor: entry.color + "55", borderWidth: isFirst ? 2 : 1.5 }]}>
-        <Text style={[styles.podiumInitial, { color: entry.color, fontFamily: fonts.extraBold, fontSize: isFirst ? 24 : 19 }]}>
-          {entry.name.charAt(0)}
+      <View style={styles.cardTop}>
+        <View style={[styles.cardIcon, { backgroundColor: ch.color + "14" }]}>
+          <Ionicons name={ch.icon} size={18} color={ch.color} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.cardTitle, { color: colors.foreground, fontFamily: fonts.bold }]}>
+            {ch.title}
+          </Text>
+          <Text style={[styles.cardDesc, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
+            {ch.desc}
+          </Text>
+        </View>
+        <View style={[styles.xpBadge, { backgroundColor: ch.color + "14" }]}>
+          <Text style={[styles.xpText, { color: ch.color, fontFamily: fonts.extraBold }]}>+{ch.xp}</Text>
+          <Text style={[styles.xpXp, { color: ch.color, fontFamily: fonts.semiBold }]}>XP</Text>
+        </View>
+      </View>
+
+      <View style={styles.cardBottom}>
+        <View style={[styles.track, { backgroundColor: colors.secondary }]}>
+          <View
+            style={[
+              styles.fill,
+              { width: `${pct * 100}%`, backgroundColor: ch.color },
+            ]}
+          />
+        </View>
+        <Text style={[styles.prog, { color: colors.mutedForeground, fontFamily: fonts.bold }]}>
+          {ch.progress}/{ch.total}
         </Text>
-      </View>
-      <View style={[styles.medalBadge, { backgroundColor: medalColor + "20", borderColor: medalColor + "50" }]}>
-        <Text style={[styles.medalText, { color: medalColor, fontFamily: fonts.extraBold }]}>#{entry.rank}</Text>
-      </View>
-      <Text style={[styles.podiumName, { color: colors.foreground, fontFamily: fonts.bold, fontSize: isFirst ? 14 : 12 }]} numberOfLines={1}>
-        {entry.name}
-      </Text>
-      <Text style={[styles.podiumXP, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
-        {(entry.xp / 1000).toFixed(1)}k XP
-      </Text>
-      <View style={[styles.podiumTrack, { backgroundColor: colors.secondary }]}>
-        <View style={[styles.podiumFill, { width: `${(entry.xp / BOARD[0].xp) * 100}%`, backgroundColor: entry.color }]} />
-      </View>
-      <View style={styles.streakRow}>
-        <Ionicons name="flame" size={11} color="#F59E0B" />
-        <Text style={[styles.podiumStreak, { color: "#F59E0B", fontFamily: fonts.bold }]}>{entry.streak}</Text>
       </View>
     </Animated.View>
   );
 }
 
-// List row for ranks 4+
-function LeaderRow({ entry, index }: { entry: Leader; index: number }) {
+function FeedRow({ item, index }: { item: typeof FEED[0]; index: number }) {
   const colors = useColors();
-  const slideAnim = useRef(new Animated.Value(20)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(slideAnim, { toValue: 0, duration: 380, delay: index * 60, useNativeDriver: true }),
-      Animated.timing(fadeAnim, { toValue: 1, duration: 380, delay: index * 60, useNativeDriver: true }),
-    ]).start();
+    Animated.timing(anim, {
+      toValue: 1,
+      duration: 340,
+      delay: 200 + index * 60,
+      useNativeDriver: true,
+    }).start();
   }, []);
 
   return (
     <Animated.View
       style={[
-        styles.listRow,
+        styles.feedRow,
         {
           borderBottomColor: colors.border,
-          backgroundColor: entry.isMe ? colors.primary + "0A" : "transparent",
-          transform: [{ translateX: slideAnim }],
-          opacity: fadeAnim,
+          opacity: anim,
+          transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
         },
       ]}
     >
-      <Text style={[styles.listRank, { color: colors.mutedForeground, fontFamily: fonts.bold }]}>#{entry.rank}</Text>
-      <View style={[styles.listAvatar, { backgroundColor: entry.color + "18", borderColor: entry.color + "40" }]}>
-        <Text style={[styles.listInitial, { color: entry.color, fontFamily: fonts.extraBold }]}>{entry.name.charAt(0)}</Text>
+      <View style={[styles.feedAvatar, { backgroundColor: item.color + "18", borderColor: item.color + "30" }]}>
+        <Text style={[styles.feedInitial, { color: item.color, fontFamily: fonts.extraBold }]}>
+          {item.name.charAt(0)}
+        </Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.listName, { color: entry.isMe ? colors.primary : colors.foreground, fontFamily: entry.isMe ? fonts.extraBold : fonts.bold }]}>
-          {entry.name}{entry.isMe ? " (You)" : ""}
+        <Text style={[styles.feedText, { color: colors.foreground }]}>
+          <Text style={{ fontFamily: fonts.bold }}>{item.name} </Text>
+          <Text style={[styles.feedAction, { fontFamily: fonts.regular, color: colors.mutedForeground }]}>
+            {item.action}{" "}
+          </Text>
+          <Text style={{ fontFamily: fonts.semiBold }}>{item.detail}</Text>
+          {item.xp > 0 && (
+            <Text style={[{ fontFamily: fonts.bold, color: item.color }]}> +{item.xp} XP</Text>
+          )}
         </Text>
-        <Text style={[styles.listLevel, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>Level {entry.level}</Text>
-      </View>
-      <View style={styles.listRight}>
-        <Text style={[styles.listXP, { color: colors.foreground, fontFamily: fonts.extraBold }]}>{entry.xp.toLocaleString()}</Text>
-        <View style={styles.streakRow}>
-          <Ionicons name="flame" size={11} color="#F59E0B" />
-          <Text style={[styles.listStreakNum, { color: "#F59E0B", fontFamily: fonts.bold }]}>{entry.streak}</Text>
-        </View>
+        <Text style={[styles.feedTime, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
+          {item.time}
+        </Text>
       </View>
     </Animated.View>
-  );
-}
-
-// Challenge row
-function ChallengeRow({ ch }: { ch: typeof CHALLENGES[0] }) {
-  const colors = useColors();
-  return (
-    <View style={[styles.challengeCard, { borderBottomColor: colors.border }]}>
-      <View style={styles.challengeTop}>
-        <View style={[styles.challengeAccent, { backgroundColor: ch.color }]} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={[styles.challengeTitle, { color: colors.foreground, fontFamily: fonts.bold }]}>{ch.title}</Text>
-          <Text style={[styles.challengeDesc, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>{ch.desc}</Text>
-        </View>
-        <View style={[styles.xpBadge, { backgroundColor: ch.color + "18" }]}>
-          <Text style={[styles.xpBadgeText, { color: ch.color, fontFamily: fonts.extraBold }]}>+{ch.xp}</Text>
-        </View>
-      </View>
-      <View style={[styles.challengeProgress, { paddingLeft: 15 }]}>
-        <View style={[styles.chTrack, { backgroundColor: colors.secondary }]}>
-          <View style={[styles.chFill, { width: `${(ch.progress / ch.total) * 100}%`, backgroundColor: ch.color }]} />
-        </View>
-        <Text style={[styles.chCount, { color: colors.mutedForeground, fontFamily: fonts.bold }]}>{ch.progress}/{ch.total}</Text>
-      </View>
-    </View>
   );
 }
 
@@ -172,20 +187,15 @@ export default function SocialScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === "web";
-  const [tab, setTab] = useState<Tab>("leaderboard");
-  const tabIndicator = useRef(new Animated.Value(0)).current;
-  const topPad = isWeb ? 67 : insets.top;
+  const { user } = useApp();
+  const topPad = isWeb ? 60 : insets.top;
   const bottomPad = isWeb ? 34 : 0;
+  const headerAnim = useRef(new Animated.Value(0)).current;
+  const tipIndex = Math.floor(Math.random() * TIPS.length);
 
-  const switchTab = (t: Tab) => {
-    setTab(t);
-    Animated.spring(tabIndicator, {
-      toValue: t === "leaderboard" ? 0 : 1,
-      useNativeDriver: false,
-      damping: 20,
-      stiffness: 220,
-    }).start();
-  };
+  useEffect(() => {
+    Animated.timing(headerAnim, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+  }, []);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -194,68 +204,91 @@ export default function SocialScreen() {
         contentContainerStyle={[styles.scroll, { paddingTop: topPad + 20, paddingBottom: bottomPad + 110 }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.pageTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>Social</Text>
+        {/* Header */}
+        <Animated.View
+          style={[
+            styles.header,
+            {
+              opacity: headerAnim,
+              transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }],
+            },
+          ]}
+        >
+          <View>
+            <Text style={[styles.pageTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              Community
+            </Text>
+            <Text style={[styles.pageSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
+              Compete, grow, and share your journey
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+            style={[styles.sharePill, { borderColor: colors.primary + "40", backgroundColor: colors.primary + "0E" }]}
+          >
+            <Ionicons name="share-social-outline" size={15} color={colors.primary} />
+            <Text style={[styles.sharePillText, { color: colors.primary, fontFamily: fonts.bold }]}>Share</Text>
+          </TouchableOpacity>
+        </Animated.View>
 
-        {/* Tab switcher with animated slider */}
-        <View style={[styles.tabRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Animated.View
-            style={[
-              styles.tabSlider,
-              {
-                backgroundColor: colors.primary,
-                left: tabIndicator.interpolate({ inputRange: [0, 1], outputRange: ["2%", "51%"] }),
-              },
-            ]}
-          />
-          {(["leaderboard", "challenges"] as Tab[]).map((t) => (
-            <TouchableOpacity key={t} onPress={() => switchTab(t)} style={styles.tabBtn} activeOpacity={0.8}>
-              <Text style={[styles.tabText, { color: tab === t ? "#fff" : colors.mutedForeground, fontFamily: tab === t ? fonts.bold : fonts.semiBold }]}>
-                {t === "leaderboard" ? "Leaderboard" : "Challenges"}
-              </Text>
-            </TouchableOpacity>
+        {/* Daily tip */}
+        <View style={[styles.tipBanner, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Ionicons name="bulb-outline" size={16} color={colors.neonYellow} />
+          <Text style={[styles.tipText, { color: colors.foreground, fontFamily: fonts.semiBold }]}>
+            {TIPS[tipIndex]}
+          </Text>
+        </View>
+
+        {/* Weekly Challenges */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              Weekly Challenges
+            </Text>
+            <View style={[styles.liveChip, { backgroundColor: colors.primary + "14" }]}>
+              <View style={[styles.liveDot, { backgroundColor: colors.primary }]} />
+              <Text style={[styles.liveText, { color: colors.primary, fontFamily: fonts.bold }]}>Active</Text>
+            </View>
+          </View>
+          {CHALLENGES.map((ch, i) => (
+            <ChallengeCard key={ch.id} ch={ch} index={i} />
           ))}
         </View>
 
-        {tab === "leaderboard" && (
-          <>
-            {/* Podium — 2nd left, 1st center, 3rd right */}
-            <View style={styles.podiumSection}>
-              {[BOARD[1], BOARD[0], BOARD[2]].map((entry, i) => (
-                <PodiumCard key={entry.rank} entry={entry} delay={[80, 0, 160][i]} />
-              ))}
-            </View>
-
-            {/* Subtle divider */}
-            <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-            {/* Ranks 4–7 */}
-            {BOARD.slice(3).map((entry, i) => (
-              <LeaderRow key={entry.rank} entry={entry} index={i} />
+        {/* Community Feed */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+            Activity Feed
+          </Text>
+          <View style={[styles.feedCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+            {FEED.map((item, i) => (
+              <FeedRow key={item.id} item={item} index={i} />
             ))}
-          </>
-        )}
+          </View>
+        </View>
 
-        {tab === "challenges" && (
-          <>
-            {CHALLENGES.map((ch) => (
-              <ChallengeRow key={ch.id} ch={ch} />
-            ))}
-
-            <TouchableOpacity
-              style={[styles.shareBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.shareIcon, { backgroundColor: colors.primary + "18" }]}>
-                <Ionicons name="share-social-outline" size={20} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.shareTitle, { color: colors.foreground, fontFamily: fonts.bold }]}>Share your score</Text>
-                <Text style={[styles.shareSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>Show friends your personality card</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={15} color={colors.mutedForeground + "50"} />
-            </TouchableOpacity>
-          </>
-        )}
+        {/* My rank card */}
+        <View style={[styles.rankCard, { borderColor: colors.primary + "25", backgroundColor: colors.primary + "08" }]}>
+          <View style={[styles.rankAvatar, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "40" }]}>
+            <Text style={[styles.rankInitial, { color: colors.primary, fontFamily: fonts.extraBold }]}>
+              {user.name.charAt(0)}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rankName, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              {user.name}
+            </Text>
+            <Text style={[styles.rankSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
+              Level {user.level} · {user.xp} XP · {user.streak} day streak
+            </Text>
+          </View>
+          <View style={{ alignItems: "flex-end" }}>
+            <Text style={[styles.rankNum, { color: colors.primary, fontFamily: fonts.extraBold }]}>#7</Text>
+            <Text style={[styles.rankLabel, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
+              this week
+            </Text>
+          </View>
+        </View>
       </ScrollView>
     </View>
   );
@@ -264,64 +297,73 @@ export default function SocialScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { paddingHorizontal: 24 },
-  pageTitle: { fontSize: 32, letterSpacing: -1, marginBottom: 24 },
-  tabRow: {
-    flexDirection: "row",
-    padding: 3,
-    marginBottom: 24,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    position: "relative",
-    overflow: "hidden",
-  },
-  tabSlider: { position: "absolute", top: 3, width: "48%", bottom: 3, borderRadius: 9 },
-  tabBtn: { flex: 1, paddingVertical: 9, alignItems: "center", zIndex: 1 },
-  tabText: { fontSize: 13 },
-  // Podium
-  podiumSection: { flexDirection: "row", gap: 8, marginBottom: 20, alignItems: "flex-end" },
-  podiumCard: { alignItems: "center", gap: 5, borderRadius: 12, paddingHorizontal: 8 },
-  podiumAvatar: { alignItems: "center", justifyContent: "center", marginBottom: 2 },
-  podiumInitial: {},
-  medalBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
-  medalText: { fontSize: 11 },
-  podiumName: { maxWidth: 80, textAlign: "center" },
-  podiumXP: { fontSize: 11 },
-  podiumTrack: { width: "90%", height: 2.5, borderRadius: 2, overflow: "hidden" },
-  podiumFill: { height: "100%", borderRadius: 2 },
-  streakRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  podiumStreak: { fontSize: 11 },
-  divider: { height: StyleSheet.hairlineWidth, marginBottom: 6 },
-  // List rows
-  listRow: {
+  header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20 },
+  pageTitle: { fontSize: 32, letterSpacing: -1, lineHeight: 36 },
+  pageSub: { fontSize: 13, marginTop: 4 },
+  sharePill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: 4,
   },
-  listRank: { fontSize: 13, width: 26 },
-  listAvatar: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
-  listInitial: { fontSize: 15 },
-  listName: { fontSize: 14, marginBottom: 2 },
-  listLevel: { fontSize: 12 },
-  listRight: { alignItems: "flex-end", gap: 3 },
-  listXP: { fontSize: 15, letterSpacing: -0.3 },
-  listStreakNum: { fontSize: 11 },
-  // Challenges
-  challengeCard: { paddingVertical: 18, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  challengeTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  challengeAccent: { width: 3, borderRadius: 2, minHeight: 40, marginTop: 2 },
-  challengeTitle: { fontSize: 15 },
-  challengeDesc: { fontSize: 13, lineHeight: 18 },
-  xpBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  xpBadgeText: { fontSize: 13 },
-  challengeProgress: { flexDirection: "row", alignItems: "center", gap: 12 },
-  chTrack: { flex: 1, height: 3, borderRadius: 2, overflow: "hidden" },
-  chFill: { height: "100%", borderRadius: 2 },
-  chCount: { fontSize: 12 },
-  // Share
-  shareBtn: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, marginTop: 20, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
-  shareIcon: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  shareTitle: { fontSize: 14, marginBottom: 2 },
-  shareSub: { fontSize: 12 },
+  sharePillText: { fontSize: 13 },
+  tipBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 28,
+  },
+  tipText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  section: { marginBottom: 32 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  sectionTitle: { fontSize: 19, letterSpacing: -0.3 },
+  liveChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  liveDot: { width: 6, height: 6, borderRadius: 3 },
+  liveText: { fontSize: 12 },
+  challengeCard: {
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    marginBottom: 10,
+    gap: 14,
+  },
+  cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  cardIcon: { width: 40, height: 40, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  cardTitle: { fontSize: 14, marginBottom: 3 },
+  cardDesc: { fontSize: 12, lineHeight: 16 },
+  xpBadge: { alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, minWidth: 46 },
+  xpText: { fontSize: 15 },
+  xpXp: { fontSize: 10, marginTop: -2 },
+  cardBottom: { flexDirection: "row", alignItems: "center", gap: 10 },
+  track: { flex: 1, height: 3, borderRadius: 2, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 2 },
+  prog: { fontSize: 12 },
+  feedCard: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  feedRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth },
+  feedAvatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  feedInitial: { fontSize: 14 },
+  feedText: { fontSize: 13, lineHeight: 18, marginBottom: 3 },
+  feedAction: { fontSize: 13 },
+  feedTime: { fontSize: 11 },
+  rankCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  rankAvatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  rankInitial: { fontSize: 18 },
+  rankName: { fontSize: 14, marginBottom: 3 },
+  rankSub: { fontSize: 12 },
+  rankNum: { fontSize: 22, letterSpacing: -0.5 },
+  rankLabel: { fontSize: 11 },
 });

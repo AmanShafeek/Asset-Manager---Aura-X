@@ -23,7 +23,7 @@ export default function MissionsScreen() {
   const insets = useSafeAreaInsets();
   const { missions, completeMission, resetDailyMissions, user } = useApp();
   const isWeb = Platform.OS === "web";
-  const topPad = isWeb ? 67 : insets.top;
+  const topPad = isWeb ? 60 : insets.top;
   const bottomPad = isWeb ? 34 : 0;
 
   const heroAnim = useRef(new Animated.Value(0)).current;
@@ -31,44 +31,45 @@ export default function MissionsScreen() {
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(heroAnim, { toValue: 1, duration: 320, useNativeDriver: true }),
-      Animated.timing(contentAnim, { toValue: 1, duration: 350, delay: 80, useNativeDriver: true }),
+      Animated.timing(heroAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
+      Animated.timing(contentAnim, { toValue: 1, duration: 340, delay: 80, useNativeDriver: true }),
     ]).start();
   }, []);
 
-  const fadeSlide = (anim: Animated.Value, offset = 16) => ({
+  const fadeSlide = (anim: Animated.Value, offset = 14) => ({
     opacity: anim,
     transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [offset, 0] }) }],
   });
 
   const completed = missions.filter((m) => m.completed).length;
   const totalXP = missions.filter((m) => m.completed).reduce((s, m) => s + m.xp, 0);
-  const progress = completed / missions.length;
+  const progress = missions.length > 0 ? completed / missions.length : 0;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
       <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: topPad + 20, paddingBottom: bottomPad + 110 },
-        ]}
+        contentContainerStyle={[styles.scroll, { paddingTop: topPad + 20, paddingBottom: bottomPad + 110 }]}
         showsVerticalScrollIndicator={false}
       >
         <Text style={[styles.pageTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
           Missions
         </Text>
 
-        {/* Hero progress */}
         <Animated.View style={fadeSlide(heroAnim)}>
+          {/* Hero */}
           <View style={styles.heroRow}>
             <View>
-              <Text style={[styles.heroNum, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
-                {completed}
-                <Text style={[styles.heroOf, { color: colors.mutedForeground }]}>/{missions.length}</Text>
-              </Text>
+              <View style={styles.heroNumRow}>
+                <Text style={[styles.heroNum, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+                  {completed}
+                </Text>
+                <Text style={[styles.heroOf, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
+                  /{missions.length}
+                </Text>
+              </View>
               <Text style={[styles.heroLabel, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
-                {completed === missions.length ? "All done — legendary" : "missions complete"}
+                {completed === missions.length && missions.length > 0 ? "All done — legendary 🔥" : "missions complete"}
               </Text>
             </View>
             <View style={styles.heroRight}>
@@ -81,9 +82,9 @@ export default function MissionsScreen() {
             </View>
           </View>
 
-          {/* Progress track */}
+          {/* Progress bar */}
           <View style={[styles.track, { backgroundColor: colors.secondary }]}>
-            <Animated.View
+            <View
               style={[
                 styles.fill,
                 {
@@ -119,8 +120,7 @@ export default function MissionsScreen() {
           </View>
         </Animated.View>
 
-        {/* Mission list */}
-        <Animated.View style={fadeSlide(contentAnim, 12)}>
+        <Animated.View style={fadeSlide(contentAnim, 10)}>
           <View style={styles.missionList}>
             {missions.map((m, i) => (
               <MissionCard key={m.id} mission={m} onComplete={completeMission} delay={i * 50} />
@@ -134,7 +134,7 @@ export default function MissionsScreen() {
             }}
             style={[styles.resetBtn, { borderColor: colors.border }]}
           >
-            <Ionicons name="refresh-outline" size={15} color={colors.mutedForeground} />
+            <Ionicons name="refresh-outline" size={14} color={colors.mutedForeground} />
             <Text style={[styles.resetText, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
               Reset daily missions
             </Text>
@@ -150,17 +150,18 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: 24 },
   pageTitle: { fontSize: 32, letterSpacing: -1, marginBottom: 24 },
   heroRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 16 },
-  heroNum: { fontSize: 52, letterSpacing: -2, lineHeight: 56 },
-  heroOf: { fontSize: 28, fontFamily: "Nunito_400Regular" },
+  heroNumRow: { flexDirection: "row", alignItems: "flex-end", gap: 2 },
+  heroNum: { fontSize: 56, letterSpacing: -2, lineHeight: 60 },
+  heroOf: { fontSize: 28, lineHeight: 44, paddingBottom: 4 },
   heroLabel: { fontSize: 13, marginTop: 2 },
   heroRight: { alignItems: "flex-end", paddingBottom: 8, gap: 2 },
-  xpEarned: { fontSize: 24, letterSpacing: -0.5 },
+  xpEarned: { fontSize: 26, letterSpacing: -0.5 },
   xpLabel: { fontSize: 12 },
-  track: { height: 3, borderRadius: 2, overflow: "hidden", marginBottom: 24 },
+  track: { height: 3, borderRadius: 2, overflow: "hidden", marginBottom: 22 },
   fill: { height: "100%", borderRadius: 2 },
   statsRow: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, marginBottom: 28 },
   statCell: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14 },
-  statVal: { fontSize: 18, letterSpacing: -0.5 },
+  statVal: { fontSize: 18, letterSpacing: -0.3 },
   statLabel: { fontSize: 13 },
   missionList: { marginBottom: 24 },
   resetBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12 },
