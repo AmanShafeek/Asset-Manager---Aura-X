@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BreathingCircle } from "@/components/BreathingCircle";
+import { fonts } from "@/constants/typography";
 import { useColors } from "@/hooks/useColors";
 
 type Mode = "menu" | "breathing" | "grounding" | "affirmations";
@@ -25,14 +26,15 @@ const AFFIRMATIONS = [
   "Your voice deserves to be heard",
   "Confidence is a skill — you are training it",
   "You have handled hard moments before",
+  "You are becoming the person you want to be",
 ];
 
 const GROUNDING = [
-  { num: 5, sense: "things you can SEE", icon: "eye-outline" as const },
-  { num: 4, sense: "things you can TOUCH", icon: "hand-left-outline" as const },
-  { num: 3, sense: "things you can HEAR", icon: "ear-outline" as const },
-  { num: 2, sense: "things you can SMELL", icon: "flower-outline" as const },
-  { num: 1, sense: "thing you can TASTE", icon: "cafe-outline" as const },
+  { num: 5, sense: "things you can SEE", icon: "eye-outline" as const, color: "#7C3AED" },
+  { num: 4, sense: "things you can TOUCH", icon: "hand-left-outline" as const, color: "#06B6D4" },
+  { num: 3, sense: "things you can HEAR", icon: "ear-outline" as const, color: "#22C55E" },
+  { num: 2, sense: "things you can SMELL", icon: "flower-outline" as const, color: "#EC4899" },
+  { num: 1, sense: "thing you can TASTE", icon: "cafe-outline" as const, color: "#F59E0B" },
 ];
 
 const OPTIONS = [
@@ -67,7 +69,7 @@ export default function AnxietyScreen() {
             <Ionicons name="close" size={22} color={colors.foreground} />
           </TouchableOpacity>
         )}
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Reset Mode</Text>
+        <Text style={[styles.headerTitle, { color: colors.foreground, fontFamily: fonts.bold }]}>Reset Mode</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -77,11 +79,11 @@ export default function AnxietyScreen() {
       >
         {mode === "menu" && (
           <>
-            <Text style={[styles.pageTitle, { color: colors.foreground }]}>
+            <Text style={[styles.pageTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
               Take a{"\n"}moment.
             </Text>
-            <Text style={[styles.pageSub, { color: colors.mutedForeground }]}>
-              Before that situation — reset your system. Choose what you need.
+            <Text style={[styles.pageSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
+              Before that situation — reset your system.
             </Text>
             {OPTIONS.map((opt) => (
               <TouchableOpacity
@@ -90,14 +92,14 @@ export default function AnxietyScreen() {
                 style={[styles.optionRow, { borderBottomColor: colors.border }]}
                 activeOpacity={0.7}
               >
-                <View style={[styles.optIcon, { backgroundColor: opt.color + "15" }]}>
+                <View style={[styles.optIcon, { backgroundColor: opt.color + "14" }]}>
                   <Ionicons name={opt.icon} size={22} color={opt.color} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.optTitle, { color: colors.foreground }]}>{opt.title}</Text>
-                  <Text style={[styles.optSub, { color: colors.mutedForeground }]}>{opt.sub}</Text>
+                  <Text style={[styles.optTitle, { color: colors.foreground, fontFamily: fonts.bold }]}>{opt.title}</Text>
+                  <Text style={[styles.optSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>{opt.sub}</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground + "50"} />
+                <Ionicons name="chevron-forward" size={15} color={colors.mutedForeground + "50"} />
               </TouchableOpacity>
             ))}
           </>
@@ -105,82 +107,83 @@ export default function AnxietyScreen() {
 
         {mode === "breathing" && (
           <View style={styles.centeredView}>
-            <Text style={[styles.modeTitle, { color: colors.foreground }]}>Box Breathing</Text>
-            <Text style={[styles.modeSub, { color: colors.mutedForeground }]}>
+            <Text style={[styles.modeTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>Box Breathing</Text>
+            <Text style={[styles.modeSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
               Follow the rhythm. Let your body settle.
             </Text>
             <View style={styles.breathingWrap}>
               <BreathingCircle active />
             </View>
-            <Text style={[styles.breathingTip, { color: colors.mutedForeground }]}>
-              4 cycles takes about 1 minute
-            </Text>
           </View>
         )}
 
         {mode === "grounding" && (
           <View style={styles.centeredView}>
-            <Text style={[styles.modeTitle, { color: colors.foreground }]}>5-4-3-2-1</Text>
-            <Text style={[styles.modeSub, { color: colors.mutedForeground }]}>
+            <Text style={[styles.modeTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>5-4-3-2-1</Text>
+            <Text style={[styles.modeSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
               Get out of your head — into your senses
             </Text>
 
             <View style={[styles.groundCard, { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: colors.radius, backgroundColor: colors.card }]}>
-              <Text style={[styles.groundNum, { color: colors.neonGreen }]}>
+              <Text style={[styles.groundNum, { color: GROUNDING[groundStep].color, fontFamily: fonts.extraBold }]}>
                 {GROUNDING[groundStep].num}
               </Text>
-              <Ionicons name={GROUNDING[groundStep].icon} size={32} color={colors.neonGreen} />
-              <Text style={[styles.groundSense, { color: colors.foreground }]}>
+              <Ionicons name={GROUNDING[groundStep].icon} size={32} color={GROUNDING[groundStep].color} />
+              <Text style={[styles.groundSense, { color: colors.foreground, fontFamily: fonts.bold }]}>
                 Name {GROUNDING[groundStep].num} {GROUNDING[groundStep].sense}
               </Text>
             </View>
 
             <View style={styles.dots}>
-              {GROUNDING.map((_, i) => (
-                <View key={i} style={[styles.dot, { backgroundColor: i <= groundStep ? colors.neonGreen : colors.border }]} />
+              {GROUNDING.map((g, i) => (
+                <View key={i} style={[styles.dot, { backgroundColor: i <= groundStep ? g.color : colors.border, width: i === groundStep ? 20 : 8 }]} />
               ))}
             </View>
 
-            {groundStep < GROUNDING.length - 1 ? (
-              <TouchableOpacity
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setGroundStep((s) => s + 1); }}
-                style={[styles.actionBtn, { backgroundColor: colors.neonGreen, borderRadius: colors.radius }]}
-              >
-                <Text style={styles.actionBtnText}>Next</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                onPress={back}
-                style={[styles.actionBtn, { backgroundColor: colors.neonGreen, borderRadius: colors.radius }]}
-              >
-                <Text style={styles.actionBtnText}>I'm grounded</Text>
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                if (groundStep < GROUNDING.length - 1) {
+                  setGroundStep((s) => s + 1);
+                } else {
+                  back();
+                }
+              }}
+              style={[styles.actionBtn, { backgroundColor: GROUNDING[groundStep].color, borderRadius: colors.radius }]}
+            >
+              <Text style={[styles.actionBtnText, { fontFamily: fonts.bold }]}>
+                {groundStep < GROUNDING.length - 1 ? "Next" : "I'm grounded"}
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
 
         {mode === "affirmations" && (
           <View style={styles.centeredView}>
-            <Text style={[styles.modeTitle, { color: colors.foreground }]}>Power Up</Text>
-            <Text style={[styles.modeSub, { color: colors.mutedForeground }]}>
+            <Text style={[styles.modeTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>Power Up</Text>
+            <Text style={[styles.modeSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
               Read it. Feel it. Believe it.
             </Text>
 
             <TouchableOpacity
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setAffIdx((i) => (i + 1) % AFFIRMATIONS.length); }}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setAffIdx((i) => (i + 1) % AFFIRMATIONS.length);
+              }}
               activeOpacity={0.85}
               style={[styles.affCard, { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: colors.radius, backgroundColor: colors.card }]}
             >
-              <Text style={[styles.affText, { color: colors.foreground }]}>
+              <Text style={[styles.affText, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
                 "{AFFIRMATIONS[affIdx]}"
+              </Text>
+              <Text style={[styles.tapHint, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
+                Tap for next
               </Text>
             </TouchableOpacity>
 
-            <Text style={[styles.tapHint, { color: colors.mutedForeground }]}>Tap to cycle</Text>
-
             <View style={styles.dots}>
               {AFFIRMATIONS.map((_, i) => (
-                <View key={i} style={[styles.dot, { backgroundColor: i === affIdx ? colors.primary : colors.border }]} />
+                <View key={i} style={[styles.dot, { backgroundColor: i === affIdx ? colors.primary : colors.border, width: i === affIdx ? 20 : 8 }]} />
               ))}
             </View>
           </View>
@@ -194,27 +197,26 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 14 },
   closeBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontSize: 16, fontWeight: "700" },
+  headerTitle: { fontSize: 16 },
   scroll: { paddingHorizontal: 24, paddingTop: 28 },
-  pageTitle: { fontSize: 36, fontWeight: "800", letterSpacing: -1, lineHeight: 42, marginBottom: 12 },
-  pageSub: { fontSize: 14, lineHeight: 20, marginBottom: 32 },
+  pageTitle: { fontSize: 34, letterSpacing: -1, lineHeight: 40, marginBottom: 12 },
+  pageSub: { fontSize: 14, lineHeight: 20, marginBottom: 28 },
   optionRow: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 18, borderBottomWidth: StyleSheet.hairlineWidth },
-  optIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  optTitle: { fontSize: 15, fontWeight: "700", marginBottom: 3 },
+  optIcon: { width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  optTitle: { fontSize: 15, marginBottom: 3 },
   optSub: { fontSize: 13 },
   centeredView: { alignItems: "center", gap: 20, paddingTop: 8 },
-  modeTitle: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
+  modeTitle: { fontSize: 28, letterSpacing: -0.5 },
   modeSub: { fontSize: 14, textAlign: "center" },
-  breathingWrap: { paddingVertical: 20 },
-  breathingTip: { fontSize: 13 },
+  breathingWrap: { paddingVertical: 16 },
   groundCard: { alignItems: "center", padding: 40, gap: 16, width: "100%" },
-  groundNum: { fontSize: 56, fontWeight: "800", letterSpacing: -2 },
-  groundSense: { fontSize: 17, fontWeight: "700", textAlign: "center", lineHeight: 24 },
-  dots: { flexDirection: "row", gap: 8 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
+  groundNum: { fontSize: 60, letterSpacing: -2, lineHeight: 64 },
+  groundSense: { fontSize: 17, textAlign: "center", lineHeight: 24 },
+  dots: { flexDirection: "row", gap: 6 },
+  dot: { height: 8, borderRadius: 4 },
   actionBtn: { paddingHorizontal: 40, paddingVertical: 14 },
-  actionBtnText: { fontSize: 16, fontWeight: "700", color: "#fff" },
-  affCard: { padding: 36, width: "100%", alignItems: "center" },
-  affText: { fontSize: 22, fontWeight: "700", textAlign: "center", lineHeight: 32 },
-  tapHint: { fontSize: 13 },
+  actionBtnText: { fontSize: 15, color: "#fff" },
+  affCard: { padding: 36, width: "100%", alignItems: "center", gap: 16 },
+  affText: { fontSize: 22, textAlign: "center", lineHeight: 32 },
+  tapHint: { fontSize: 12 },
 });

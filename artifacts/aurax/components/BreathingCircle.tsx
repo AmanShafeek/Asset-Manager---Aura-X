@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 
+import { fonts } from "@/constants/typography";
 import { useColors } from "@/hooks/useColors";
 
 type Phase = "inhale" | "hold" | "exhale" | "rest";
@@ -21,7 +22,6 @@ export function BreathingCircle({ active }: BreathingCircleProps) {
   const scale = useRef(new Animated.Value(0.6)).current;
   const opacity = useRef(new Animated.Value(0.3)).current;
   const phaseIndex = useRef(0);
-  const phaseLabel = useRef(new Animated.Value(0)).current;
   const [currentLabel, setCurrentLabel] = React.useState("Breathe In");
   const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
@@ -40,33 +40,16 @@ export function BreathingCircle({ active }: BreathingCircleProps) {
       const phase = PHASES[phaseIndex.current % PHASES.length];
       setCurrentLabel(phase.label);
 
-      let toScale = 0.6;
-      let toOpacity = 0.3;
-      if (phase.phase === "inhale") { toScale = 1.0; toOpacity = 0.9; }
-      else if (phase.phase === "hold") { toScale = 1.0; toOpacity = 0.9; }
-      else if (phase.phase === "exhale") { toScale = 0.6; toOpacity = 0.3; }
-      else { toScale = 0.6; toOpacity = 0.3; }
+      const toScale = (phase.phase === "inhale" || phase.phase === "hold") ? 1.0 : 0.6;
+      const toOpacity = (phase.phase === "inhale" || phase.phase === "hold") ? 0.9 : 0.3;
 
       const anim = Animated.parallel([
-        Animated.timing(scale, {
-          toValue: toScale,
-          duration: phase.duration,
-          useNativeDriver: true,
-          easing: Easing.inOut(Easing.ease),
-        }),
-        Animated.timing(opacity, {
-          toValue: toOpacity,
-          duration: phase.duration,
-          useNativeDriver: true,
-          easing: Easing.inOut(Easing.ease),
-        }),
+        Animated.timing(scale, { toValue: toScale, duration: phase.duration, useNativeDriver: true, easing: Easing.inOut(Easing.ease) }),
+        Animated.timing(opacity, { toValue: toOpacity, duration: phase.duration, useNativeDriver: true, easing: Easing.inOut(Easing.ease) }),
       ]);
       animRef.current = anim;
       anim.start(({ finished }) => {
-        if (finished && !cancelled) {
-          phaseIndex.current += 1;
-          runCycle();
-        }
+        if (finished && !cancelled) { phaseIndex.current += 1; runCycle(); }
       });
     };
 
@@ -77,85 +60,22 @@ export function BreathingCircle({ active }: BreathingCircleProps) {
   return (
     <View style={styles.container}>
       <View style={styles.outerRing}>
-        <Animated.View
-          style={[
-            styles.ring2,
-            {
-              transform: [{ scale }],
-              opacity: Animated.multiply(opacity, 0.4),
-              backgroundColor: colors.primary + "30",
-              borderColor: colors.primary + "40",
-            },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.ring1,
-            {
-              transform: [{ scale }],
-              opacity: Animated.multiply(opacity, 0.6),
-              backgroundColor: colors.primary + "20",
-              borderColor: colors.primary + "60",
-            },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.circle,
-            {
-              transform: [{ scale }],
-              opacity,
-              backgroundColor: colors.primary,
-              shadowColor: colors.primary,
-            },
-          ]}
-        />
+        <Animated.View style={[styles.ring2, { transform: [{ scale }], opacity: Animated.multiply(opacity, 0.35), backgroundColor: colors.neonGreen + "20", borderColor: colors.neonGreen + "30" }]} />
+        <Animated.View style={[styles.ring1, { transform: [{ scale }], opacity: Animated.multiply(opacity, 0.55), backgroundColor: colors.neonGreen + "14", borderColor: colors.neonGreen + "50" }]} />
+        <Animated.View style={[styles.circle, { transform: [{ scale }], opacity, backgroundColor: colors.neonGreen }]} />
       </View>
-      <Text style={[styles.label, { color: colors.foreground }]}>
-        {currentLabel}
-      </Text>
+      <Text style={[styles.label, { color: colors.foreground, fontFamily: fonts.extraBold }]}>{currentLabel}</Text>
+      <Text style={[styles.hint, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>4 · 4 · 6 · 2 box breathing</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    gap: 32,
-  },
-  outerRing: {
-    width: 200,
-    height: 200,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ring2: {
-    position: "absolute",
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    borderWidth: 1,
-  },
-  ring1: {
-    position: "absolute",
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    borderWidth: 1,
-  },
-  circle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  label: {
-    fontSize: 22,
-    fontWeight: "700",
-    letterSpacing: 2,
-    textTransform: "uppercase",
-  },
+  container: { alignItems: "center", gap: 24 },
+  outerRing: { width: 200, height: 200, alignItems: "center", justifyContent: "center" },
+  ring2: { position: "absolute", width: 200, height: 200, borderRadius: 100, borderWidth: 1 },
+  ring1: { position: "absolute", width: 155, height: 155, borderRadius: 78, borderWidth: 1 },
+  circle: { width: 96, height: 96, borderRadius: 48 },
+  label: { fontSize: 24, letterSpacing: 1 },
+  hint: { fontSize: 13 },
 });

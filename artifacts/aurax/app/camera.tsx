@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Platform,
@@ -14,15 +14,25 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ScoreRing } from "@/components/ScoreRing";
+import { StatBar } from "@/components/StatBar";
+import { fonts } from "@/constants/typography";
 import { useColors } from "@/hooks/useColors";
 
-type AnalysisState = "idle" | "analyzing" | "results";
+type State = "idle" | "analyzing" | "results";
 
 const MOCK_FEEDBACK = [
   { label: "Posture", value: 72, note: "Stand slightly straighter — shoulders back", color: "#7C3AED" },
   { label: "Eye Contact", value: 85, note: "Great eye contact. Keep it up", color: "#06B6D4" },
-  { label: "Smile", value: 60, note: "Smile more naturally — let it reach your eyes", color: "#EC4899" },
-  { label: "Energy", value: 78, note: "Your energy is engaging. Strong presence", color: "#10B981" },
+  { label: "Expression", value: 60, note: "Smile more naturally — let it reach your eyes", color: "#EC4899" },
+  { label: "Energy", value: 78, note: "Your energy is engaging. Strong presence", color: "#22C55E" },
+];
+
+const FEATURES = [
+  { icon: "body-outline" as const, label: "Posture", desc: "Spine alignment and shoulder positioning", color: "#7C3AED" },
+  { icon: "eye-outline" as const, label: "Eye Contact", desc: "Gaze direction and confidence", color: "#06B6D4" },
+  { icon: "happy-outline" as const, label: "Expression", desc: "Smile authenticity and openness", color: "#EC4899" },
+  { icon: "flash-outline" as const, label: "Energy", desc: "Overall presence and engagement", color: "#22C55E" },
 ];
 
 export default function CameraScreen() {
@@ -30,231 +40,193 @@ export default function CameraScreen() {
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === "web";
   const router = useRouter();
-  const [state, setState] = useState<AnalysisState>("idle");
-  const dotAnim = React.useRef(new Animated.Value(0)).current;
+  const [state, setState] = useState<State>("idle");
+  const dotAnim = useRef(new Animated.Value(0)).current;
+  const resultAnim = useRef(new Animated.Value(0)).current;
   const topPad = isWeb ? 67 : insets.top;
   const bottomPad = isWeb ? 34 : 0;
+  const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
   const runAnalysis = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     setState("analyzing");
-    const anim = Animated.loop(
+    animRef.current = Animated.loop(
       Animated.sequence([
-        Animated.timing(dotAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
-        Animated.timing(dotAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
+        Animated.timing(dotAnim, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(dotAnim, { toValue: 0, duration: 700, useNativeDriver: true }),
       ])
     );
-    anim.start();
+    animRef.current.start();
     setTimeout(() => {
-      anim.stop();
+      animRef.current?.stop();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setState("results");
-    }, 3000);
+      Animated.spring(resultAnim, { toValue: 1, useNativeDriver: true, damping: 16, stiffness: 110 }).start();
+    }, 3200);
   };
+
+  const overallScore = Math.round(MOCK_FEEDBACK.reduce((s, f) => s + f.value, 0) / MOCK_FEEDBACK.length);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
-      <View
-        style={[
-          styles.header,
-          {
-            paddingTop: topPad + 8,
-            borderBottomColor: colors.border,
-            borderBottomWidth: 1,
-            backgroundColor: colors.background,
-          },
-        ]}
-      >
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="close" size={24} color={colors.foreground} />
+      <View style={[styles.header, { paddingTop: topPad + 8, borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn}>
+          <Ionicons name="close" size={22} color={colors.foreground} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>
-          Camera AI
-        </Text>
+        <Text style={[styles.headerTitle, { color: colors.foreground, fontFamily: fonts.bold }]}>Camera AI</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingBottom: bottomPad + 40 },
-        ]}
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad + 40 }]}
         showsVerticalScrollIndicator={false}
       >
         {state === "idle" && (
           <>
-            <View
-              style={[
-                styles.cameraPreview,
-                {
-                  backgroundColor: colors.card,
-                  borderRadius: colors.radius,
-                  borderColor: colors.border,
-                  borderWidth: 1,
-                },
-              ]}
-            >
-              <Ionicons name="camera-outline" size={48} color={colors.mutedForeground} />
-              <Text style={[styles.cameraPlaceholder, { color: colors.mutedForeground }]}>
-                Camera preview
-              </Text>
-              <Text style={[styles.cameraNote, { color: colors.mutedForeground + "80" }]}>
-                Point camera at yourself
+            {/* Camera preview box */}
+            <View style={[styles.cameraBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.cameraCorner, styles.tl, { borderColor: colors.primary }]} />
+              <View style={[styles.cameraCorner, styles.tr, { borderColor: colors.primary }]} />
+              <View style={[styles.cameraCorner, styles.bl, { borderColor: colors.primary }]} />
+              <View style={[styles.cameraCorner, styles.br, { borderColor: colors.primary }]} />
+              <Ionicons name="person-outline" size={52} color={colors.mutedForeground + "60"} />
+              <Text style={[styles.cameraHint, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
+                Position yourself in frame
               </Text>
             </View>
 
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
               What we analyze
             </Text>
 
-            {[
-              { icon: "body-outline", label: "Posture", desc: "Spine alignment and shoulder positioning", color: "#7C3AED" },
-              { icon: "eye-outline", label: "Eye Contact", desc: "Gaze direction and confidence", color: "#06B6D4" },
-              { icon: "happy-outline", label: "Facial Expression", desc: "Smile authenticity and openness", color: "#EC4899" },
-              { icon: "flash-outline", label: "Energy Level", desc: "Overall presence and engagement", color: "#10B981" },
-            ].map((item) => (
+            {FEATURES.map((f) => (
               <View
-                key={item.label}
-                style={[
-                  styles.featureRow,
-                  { backgroundColor: colors.card, borderRadius: colors.radius, borderColor: colors.border, borderWidth: 1, marginBottom: 10 },
-                ]}
+                key={f.label}
+                style={[styles.featureRow, { borderBottomColor: colors.border }]}
               >
-                <View style={[styles.featureIcon, { backgroundColor: item.color + "20" }]}>
-                  <Ionicons name={item.icon as any} size={20} color={item.color} />
+                <View style={[styles.featureIcon, { backgroundColor: f.color + "14" }]}>
+                  <Ionicons name={f.icon} size={19} color={f.color} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.featureLabel, { color: colors.foreground }]}>{item.label}</Text>
-                  <Text style={[styles.featureDesc, { color: colors.mutedForeground }]}>{item.desc}</Text>
+                  <Text style={[styles.featureLabel, { color: colors.foreground, fontFamily: fonts.bold }]}>{f.label}</Text>
+                  <Text style={[styles.featureDesc, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>{f.desc}</Text>
                 </View>
               </View>
             ))}
 
-            <TouchableOpacity onPress={runAnalysis}>
-              <LinearGradient
-                colors={["#10B981", "#06B6D4"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.analyzeBtn, { borderRadius: colors.radius }]}
-              >
-                <Ionicons name="camera" size={20} color="#fff" />
-                <Text style={styles.analyzeBtnText}>Analyze My Presence</Text>
-              </LinearGradient>
+            <TouchableOpacity
+              onPress={runAnalysis}
+              style={[styles.analyzeBtn, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
+            >
+              <Ionicons name="camera" size={18} color="#fff" />
+              <Text style={[styles.analyzeBtnText, { fontFamily: fonts.bold }]}>Analyze My Presence</Text>
             </TouchableOpacity>
           </>
         )}
 
         {state === "analyzing" && (
-          <View style={styles.analyzingView}>
-            <Animated.View
-              style={{
-                opacity: Animated.add(0.4, Animated.multiply(dotAnim, 0.6)),
-              }}
-            >
-              <Ionicons name="camera" size={52} color={colors.neonGreen} />
+          <View style={styles.centeredView}>
+            <Animated.View style={{ opacity: Animated.add(0.5, Animated.multiply(dotAnim, 0.5)) }}>
+              <Ionicons name="scan-outline" size={44} color={colors.primary} />
             </Animated.View>
-            <Text style={[styles.analyzingTitle, { color: colors.foreground }]}>
-              Analyzing your presence...
+            <Text style={[styles.analysisTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              Analyzing...
             </Text>
-            <Text style={[styles.analyzingSubtext, { color: colors.mutedForeground }]}>
+            <Text style={[styles.analysisSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
               Reading posture, expression, and energy
             </Text>
           </View>
         )}
 
         {state === "results" && (
-          <>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              Presence Analysis
+          <Animated.View style={{ opacity: resultAnim, transform: [{ scale: resultAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }}>
+            <View style={styles.ringCenter}>
+              <ScoreRing
+                score={overallScore}
+                size={168}
+                strokeWidth={7}
+                label="PRESENCE"
+                sublabel={overallScore >= 80 ? "Elite energy" : overallScore >= 65 ? "Strong presence" : "Room to grow"}
+                color={colors.primary}
+              />
+            </View>
+
+            <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              Breakdown
             </Text>
-            {MOCK_FEEDBACK.map((item) => (
-              <View
-                key={item.label}
-                style={[
-                  styles.resultCard,
-                  {
-                    backgroundColor: colors.card,
-                    borderRadius: colors.radius,
-                    borderColor: item.color + "30",
-                    borderWidth: 1,
-                    marginBottom: 12,
-                  },
-                ]}
-              >
-                <View style={styles.resultTop}>
-                  <Text style={[styles.resultLabel, { color: colors.foreground }]}>{item.label}</Text>
-                  <Text style={[styles.resultValue, { color: item.color }]}>{item.value}%</Text>
-                </View>
-                <View style={[styles.resultTrack, { backgroundColor: colors.secondary }]}>
-                  <View style={[styles.resultFill, { width: `${item.value}%`, backgroundColor: item.color }]} />
-                </View>
-                <Text style={[styles.resultNote, { color: colors.mutedForeground }]}>{item.note}</Text>
+
+            <View style={[styles.barsCard, { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: colors.radius, backgroundColor: colors.card }]}>
+              {MOCK_FEEDBACK.map((f, i) => (
+                <StatBar key={f.label} label={f.label} value={f.value} color={f.color} delay={i * 80} />
+              ))}
+            </View>
+
+            <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              Insights
+            </Text>
+            {MOCK_FEEDBACK.map((f, i) => (
+              <View key={f.label} style={[styles.insightRow, { borderBottomColor: colors.border }]}>
+                <View style={[styles.insightDot, { backgroundColor: f.color }]} />
+                <Text style={[styles.insightText, { color: colors.foreground, fontFamily: fonts.semiBold }]}>{f.note}</Text>
               </View>
             ))}
+
             <TouchableOpacity
-              onPress={() => setState("idle")}
-              style={[styles.retryBtn, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
+              onPress={() => { setState("idle"); resultAnim.setValue(0); }}
+              style={[styles.retryBtn, { borderColor: colors.border }]}
             >
-              <Ionicons name="refresh" size={18} color="#fff" />
-              <Text style={styles.retryText}>Analyze Again</Text>
+              <Ionicons name="refresh-outline" size={16} color={colors.foreground} />
+              <Text style={[styles.retryText, { color: colors.foreground, fontFamily: fonts.bold }]}>Analyze again</Text>
             </TouchableOpacity>
-          </>
+          </Animated.View>
         )}
       </ScrollView>
     </View>
   );
 }
 
+const CORNER = 18;
+const CORNER_W = 2.5;
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-  },
-  backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontSize: 17, fontWeight: "700" },
-  scroll: { paddingHorizontal: 20, paddingTop: 24 },
-  cameraPreview: {
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 14 },
+  closeBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: 16 },
+  scroll: { paddingHorizontal: 24, paddingTop: 28 },
+  cameraBox: {
     height: 220,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    marginBottom: 28,
+    marginBottom: 32,
+    position: "relative",
+    overflow: "hidden",
   },
-  cameraPlaceholder: { fontSize: 16, fontWeight: "600" },
-  cameraNote: { fontSize: 12 },
-  sectionTitle: { fontSize: 18, fontWeight: "700", marginBottom: 12 },
-  featureRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
+  cameraCorner: { position: "absolute", width: CORNER, height: CORNER, borderColor: "transparent" },
+  tl: { top: 12, left: 12, borderTopWidth: CORNER_W, borderLeftWidth: CORNER_W, borderTopLeftRadius: 4 },
+  tr: { top: 12, right: 12, borderTopWidth: CORNER_W, borderRightWidth: CORNER_W, borderTopRightRadius: 4 },
+  bl: { bottom: 12, left: 12, borderBottomWidth: CORNER_W, borderLeftWidth: CORNER_W, borderBottomLeftRadius: 4 },
+  br: { bottom: 12, right: 12, borderBottomWidth: CORNER_W, borderRightWidth: CORNER_W, borderBottomRightRadius: 4 },
+  cameraHint: { fontSize: 13 },
+  sectionTitle: { fontSize: 19, letterSpacing: -0.3, marginBottom: 14 },
+  featureRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth },
   featureIcon: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  featureLabel: { fontSize: 15, fontWeight: "600", marginBottom: 2 },
-  featureDesc: { fontSize: 12 },
-  analyzeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 16,
-    marginTop: 8,
-    shadowColor: "#10B981",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  analyzeBtnText: { fontSize: 17, fontWeight: "700", color: "#fff" },
-  analyzingView: { alignItems: "center", paddingVertical: 80, gap: 16 },
-  analyzingTitle: { fontSize: 22, fontWeight: "700" },
-  analyzingSubtext: { fontSize: 14 },
-  resultCard: { padding: 16, gap: 10 },
-  resultTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  resultLabel: { fontSize: 15, fontWeight: "700" },
-  resultValue: { fontSize: 18, fontWeight: "800" },
-  resultTrack: { height: 8, borderRadius: 4, overflow: "hidden" },
-  resultFill: { height: "100%", borderRadius: 4 },
-  resultNote: { fontSize: 13, lineHeight: 18 },
-  retryBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, marginTop: 8 },
-  retryText: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  featureLabel: { fontSize: 14, marginBottom: 2 },
+  featureDesc: { fontSize: 12, lineHeight: 16 },
+  analyzeBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingVertical: 15, marginTop: 20 },
+  analyzeBtnText: { fontSize: 15, color: "#fff" },
+  centeredView: { alignItems: "center", paddingVertical: 60, gap: 14 },
+  analysisTitle: { fontSize: 22, letterSpacing: -0.5 },
+  analysisSub: { fontSize: 14 },
+  ringCenter: { alignItems: "center", marginBottom: 28 },
+  barsCard: { padding: 20, marginBottom: 28 },
+  insightRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  insightDot: { width: 6, height: 6, borderRadius: 3, marginTop: 6 },
+  insightText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  retryBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 14, marginTop: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12 },
+  retryText: { fontSize: 14 },
 });

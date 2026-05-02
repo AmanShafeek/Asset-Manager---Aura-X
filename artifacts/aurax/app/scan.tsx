@@ -17,8 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScoreRing } from "@/components/ScoreRing";
 import { StatBar } from "@/components/StatBar";
-import { useApp } from "@/context/AppContext";
-import { PersonalityScore } from "@/context/AppContext";
+import { fonts } from "@/constants/typography";
+import { PersonalityScore, useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 type ScanState = "input" | "scanning" | "results";
@@ -31,7 +31,7 @@ const MOCK: PersonalityScore[] = [
 ];
 
 const STEPS = [
-  "Reading your input...",
+  "Reading your writing...",
   "Detecting confidence markers...",
   "Analyzing communication style...",
   "Measuring emotional expression...",
@@ -39,10 +39,22 @@ const STEPS = [
 ];
 
 const SUGGESTIONS: Record<string, string[]> = {
-  low_confidence: ["You hesitate under pressure — power pose before hard moments", "Replace filler words with silence — it reads as confidence"],
-  high_confidence: ["Your confidence reads clearly — lead from that place", "Channel your assertiveness into active listening for more impact"],
-  low_expressiveness: ["You tend to understate — add 10% more emotion to your delivery", "Vocal variety makes you 3x more memorable"],
-  high_expressiveness: ["Your expressiveness is magnetic — deploy it intentionally", "Balance energy with stillness for maximum presence"],
+  low_confidence: [
+    "You hesitate under pressure — power pose before hard moments",
+    "Replace filler words with silence — it reads as confidence",
+  ],
+  high_confidence: [
+    "Your confidence reads clearly — lead from that place",
+    "Channel your assertiveness into active listening for more impact",
+  ],
+  low_expressiveness: [
+    "You tend to understate — add 10% more emotion to your delivery",
+    "Vocal variety makes you 3x more memorable",
+  ],
+  high_expressiveness: [
+    "Your expressiveness is magnetic — deploy it intentionally",
+    "Balance energy with stillness for maximum presence",
+  ],
 };
 
 export default function ScanScreen() {
@@ -65,13 +77,15 @@ export default function ScanScreen() {
     if (state !== "scanning") return;
     let idx = 0;
     setStepIndex(0);
+
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(dotAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
-        Animated.timing(dotAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
+        Animated.timing(dotAnim, { toValue: 1, duration: 500, useNativeDriver: true }),
+        Animated.timing(dotAnim, { toValue: 0.3, duration: 500, useNativeDriver: true }),
       ])
     );
     loop.start();
+
     const interval = setInterval(() => {
       idx += 1;
       if (idx < STEPS.length) {
@@ -84,9 +98,15 @@ export default function ScanScreen() {
         setResults(r);
         setState("results");
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Animated.spring(resultsAnim, { toValue: 1, useNativeDriver: true, damping: 14, stiffness: 100 }).start();
+        Animated.spring(resultsAnim, {
+          toValue: 1,
+          useNativeDriver: true,
+          damping: 14,
+          stiffness: 100,
+        }).start();
       }
-    }, 700);
+    }, 680);
+
     return () => { clearInterval(interval); loop.stop(); };
   }, [state]);
 
@@ -102,10 +122,8 @@ export default function ScanScreen() {
 
   const getSuggestions = (r: PersonalityScore) => {
     const tips: string[] = [];
-    if (r.confidence < 60) tips.push(...SUGGESTIONS.low_confidence);
-    else tips.push(...SUGGESTIONS.high_confidence);
-    if (r.expressiveness < 60) tips.push(...SUGGESTIONS.low_expressiveness);
-    else tips.push(...SUGGESTIONS.high_expressiveness);
+    tips.push(...(r.confidence < 60 ? SUGGESTIONS.low_confidence : SUGGESTIONS.high_confidence));
+    tips.push(...(r.expressiveness < 60 ? SUGGESTIONS.low_expressiveness : SUGGESTIONS.high_expressiveness));
     return tips.slice(0, 3);
   };
 
@@ -116,7 +134,7 @@ export default function ScanScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn}>
           <Ionicons name="close" size={22} color={colors.foreground} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>AI Scan</Text>
+        <Text style={[styles.headerTitle, { color: colors.foreground, fontFamily: fonts.bold }]}>AI Scan</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -127,17 +145,17 @@ export default function ScanScreen() {
       >
         {state === "input" && (
           <>
-            <Text style={[styles.inputTitle, { color: colors.foreground }]}>
-              What's on your mind?
+            <Text style={[styles.inputTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              What's on{"\n"}your mind?
             </Text>
-            <Text style={[styles.inputSub, { color: colors.mutedForeground }]}>
-              Write freely about a recent social situation. The AI will analyze your personality patterns from how you express yourself.
+            <Text style={[styles.inputSub, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
+              Write freely about a recent social situation. The AI reads your patterns.
             </Text>
             <TextInput
               value={journal}
               onChangeText={setJournal}
               placeholder="I was in a situation where I had to speak up..."
-              placeholderTextColor={colors.mutedForeground}
+              placeholderTextColor={colors.mutedForeground + "70"}
               multiline
               style={[
                 styles.textarea,
@@ -147,11 +165,12 @@ export default function ScanScreen() {
                   borderColor: journal.length > 10 ? colors.primary + "50" : colors.border,
                   borderRadius: colors.radius,
                   borderWidth: StyleSheet.hairlineWidth,
+                  fontFamily: fonts.regular,
                 },
               ]}
             />
-            <Text style={[styles.charCount, { color: colors.mutedForeground }]}>
-              {journal.length} chars
+            <Text style={[styles.charCount, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
+              {journal.length} chars · min 10
             </Text>
             <TouchableOpacity
               onPress={start}
@@ -165,44 +184,63 @@ export default function ScanScreen() {
                 },
               ]}
             >
-              <Ionicons name="scan-outline" size={18} color="#fff" />
-              <Text style={styles.scanBtnText}>Start scan</Text>
+              <Ionicons name="scan-outline" size={17} color="#fff" />
+              <Text style={[styles.scanBtnText, { fontFamily: fonts.bold }]}>Start scan</Text>
             </TouchableOpacity>
           </>
         )}
 
         {state === "scanning" && (
           <View style={styles.scanningView}>
-            <Ionicons name="hardware-chip-outline" size={44} color={colors.primary} />
-            <Text style={[styles.scanningTitle, { color: colors.foreground }]}>Analyzing</Text>
-            {STEPS.map((step, i) => (
-              <View key={i} style={styles.stepRow}>
-                {i < stepIndex ? (
-                  <Ionicons name="checkmark" size={15} color={colors.neonGreen} />
-                ) : i === stepIndex ? (
-                  <Animated.View style={{ opacity: dotAnim }}>
-                    <View style={[styles.activeDot, { backgroundColor: colors.primary }]} />
-                  </Animated.View>
-                ) : (
-                  <View style={[styles.inactiveDot, { backgroundColor: colors.border }]} />
-                )}
-                <Text style={[styles.stepText, { color: i <= stepIndex ? colors.foreground : colors.mutedForeground, fontWeight: i === stepIndex ? "600" : "400" }]}>
-                  {step}
-                </Text>
-              </View>
-            ))}
+            <Animated.View style={{ opacity: dotAnim }}>
+              <Ionicons name="hardware-chip-outline" size={44} color={colors.primary} />
+            </Animated.View>
+            <Text style={[styles.scanningTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              Analyzing
+            </Text>
+            <View style={styles.stepsList}>
+              {STEPS.map((step, i) => (
+                <View key={i} style={styles.stepRow}>
+                  {i < stepIndex ? (
+                    <Ionicons name="checkmark" size={15} color={colors.neonGreen} />
+                  ) : i === stepIndex ? (
+                    <Animated.View style={[styles.activeDot, { backgroundColor: colors.primary, opacity: dotAnim }]} />
+                  ) : (
+                    <View style={[styles.inactiveDot, { backgroundColor: colors.border }]} />
+                  )}
+                  <Text
+                    style={[
+                      styles.stepText,
+                      {
+                        color: i <= stepIndex ? colors.foreground : colors.mutedForeground,
+                        fontFamily: i === stepIndex ? fonts.bold : fonts.regular,
+                      },
+                    ]}
+                  >
+                    {step}
+                  </Text>
+                </View>
+              ))}
+            </View>
           </View>
         )}
 
         {state === "results" && results && (
-          <Animated.View style={{ opacity: resultsAnim }}>
+          <Animated.View
+            style={{
+              opacity: resultsAnim,
+              transform: [{ scale: resultsAnim.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
+            }}
+          >
             <View style={styles.ringCenter}>
               <ScoreRing
                 score={charism}
-                size={180}
-                strokeWidth={8}
+                size={188}
+                strokeWidth={9}
                 label="CHARISMA"
-                sublabel={charism >= 75 ? "Strong presence" : charism >= 55 ? "Growing confidence" : "Room to level up"}
+                sublabel={
+                  charism >= 75 ? "Strong presence" : charism >= 55 ? "Growing confidence" : "Room to level up"
+                }
                 color={colors.primary}
               />
             </View>
@@ -214,11 +252,13 @@ export default function ScanScreen() {
               <StatBar label="Communication" value={results.communication} color={colors.neonGreen} delay={240} />
             </View>
 
-            <Text style={[styles.insightsTitle, { color: colors.foreground }]}>Insights</Text>
+            <Text style={[styles.insightsTitle, { color: colors.foreground, fontFamily: fonts.extraBold }]}>
+              Insights
+            </Text>
             {getSuggestions(results).map((s, i) => (
               <View key={i} style={[styles.insightRow, { borderBottomColor: colors.border }]}>
                 <View style={[styles.insightDot, { backgroundColor: colors.primary }]} />
-                <Text style={[styles.insightText, { color: colors.foreground }]}>{s}</Text>
+                <Text style={[styles.insightText, { color: colors.foreground, fontFamily: fonts.semiBold }]}>{s}</Text>
               </View>
             ))}
 
@@ -226,7 +266,7 @@ export default function ScanScreen() {
               onPress={() => router.back()}
               style={[styles.doneBtn, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
             >
-              <Text style={styles.doneBtnText}>Save & continue</Text>
+              <Text style={[styles.doneBtnText, { fontFamily: fonts.bold }]}>Save & continue</Text>
             </TouchableOpacity>
           </Animated.View>
         )}
@@ -239,26 +279,27 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 14 },
   closeBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontSize: 16, fontWeight: "700" },
+  headerTitle: { fontSize: 16 },
   scroll: { paddingHorizontal: 24, paddingTop: 28 },
-  inputTitle: { fontSize: 26, fontWeight: "800", letterSpacing: -0.5, marginBottom: 10 },
+  inputTitle: { fontSize: 30, letterSpacing: -0.8, lineHeight: 36, marginBottom: 10 },
   inputSub: { fontSize: 14, lineHeight: 20, marginBottom: 24 },
   textarea: { minHeight: 140, padding: 16, fontSize: 15, lineHeight: 22, textAlignVertical: "top", marginBottom: 8 },
   charCount: { fontSize: 12, textAlign: "right", marginBottom: 20 },
   scanBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 15 },
-  scanBtnText: { fontSize: 16, fontWeight: "700", color: "#fff" },
-  scanningView: { alignItems: "center", paddingVertical: 40, gap: 16 },
-  scanningTitle: { fontSize: 24, fontWeight: "800", letterSpacing: -0.5, marginBottom: 8 },
-  stepRow: { flexDirection: "row", alignItems: "center", gap: 12, width: "100%", paddingHorizontal: 20 },
-  activeDot: { width: 7, height: 7, borderRadius: 4 },
-  inactiveDot: { width: 7, height: 7, borderRadius: 4 },
-  stepText: { fontSize: 14, lineHeight: 22 },
+  scanBtnText: { fontSize: 15, color: "#fff" },
+  scanningView: { alignItems: "center", paddingTop: 40, gap: 20 },
+  scanningTitle: { fontSize: 26, letterSpacing: -0.5 },
+  stepsList: { width: "100%", gap: 12, paddingHorizontal: 8 },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  activeDot: { width: 8, height: 8, borderRadius: 4 },
+  inactiveDot: { width: 8, height: 8, borderRadius: 4 },
+  stepText: { fontSize: 14, lineHeight: 20 },
   ringCenter: { alignItems: "center", marginBottom: 28 },
   barsCard: { padding: 20, marginBottom: 28 },
-  insightsTitle: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3, marginBottom: 8 },
+  insightsTitle: { fontSize: 19, letterSpacing: -0.3, marginBottom: 8 },
   insightRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   insightDot: { width: 6, height: 6, borderRadius: 3, marginTop: 6 },
   insightText: { flex: 1, fontSize: 14, lineHeight: 20 },
   doneBtn: { alignItems: "center", paddingVertical: 15, marginTop: 24 },
-  doneBtnText: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  doneBtnText: { fontSize: 15, color: "#fff" },
 });
