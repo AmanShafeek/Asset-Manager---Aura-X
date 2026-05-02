@@ -1,6 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useRef } from "react";
@@ -15,60 +14,30 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ScoreRing } from "@/components/ScoreRing";
+import { XPBar } from "@/components/XPBar";
+import { MissionCard } from "@/components/MissionCard";
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
-import { XPBar } from "@/components/XPBar";
 
-interface QuickAction {
+interface Tool {
   id: string;
   label: string;
+  sub: string;
   icon: string;
   iconSet: "ion" | "mci";
   route: string;
-  gradient: [string, string];
-  glow: string;
+  dot: string;
 }
 
-const QUICK_ACTIONS: QuickAction[] = [
-  {
-    id: "scan",
-    label: "AI Scan",
-    icon: "scan-outline",
-    iconSet: "ion",
-    route: "/scan",
-    gradient: ["#7C3AED", "#A78BFA"],
-    glow: "#7C3AED",
-  },
-  {
-    id: "versions",
-    label: "Versions",
-    icon: "account-multiple",
-    iconSet: "mci",
-    route: "/versions",
-    gradient: ["#EC4899", "#F9A8D4"],
-    glow: "#EC4899",
-  },
-  {
-    id: "anxiety",
-    label: "Reset Mode",
-    icon: "leaf-outline",
-    iconSet: "ion",
-    route: "/anxiety",
-    gradient: ["#06B6D4", "#67E8F9"],
-    glow: "#06B6D4",
-  },
-  {
-    id: "camera",
-    label: "Camera AI",
-    icon: "camera-outline",
-    iconSet: "ion",
-    route: "/camera",
-    gradient: ["#10B981", "#6EE7B7"],
-    glow: "#10B981",
-  },
+const TOOLS: Tool[] = [
+  { id: "scan", label: "AI Scan", sub: "Analyze your personality", icon: "scan-outline", iconSet: "ion", route: "/scan", dot: "#7C3AED" },
+  { id: "versions", label: "Versions", sub: "Channel a different you", icon: "account-multiple", iconSet: "mci", route: "/versions", dot: "#EC4899" },
+  { id: "anxiety", label: "Reset Mode", sub: "Calm your nervous system", icon: "leaf-outline", iconSet: "ion", route: "/anxiety", dot: "#22C55E" },
+  { id: "camera", label: "Camera AI", sub: "Analyze your presence", icon: "camera-outline", iconSet: "ion", route: "/camera", dot: "#06B6D4" },
 ];
 
-function QuickActionButton({ action }: { action: QuickAction }) {
+function ToolRow({ tool }: { tool: Tool }) {
   const colors = useColors();
   const router = useRouter();
   const scale = useRef(new Animated.Value(1)).current;
@@ -76,40 +45,34 @@ function QuickActionButton({ action }: { action: QuickAction }) {
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Animated.sequence([
-      Animated.spring(scale, { toValue: 0.94, useNativeDriver: true, speed: 30 }),
-      Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 20 }),
+      Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, speed: 50 }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 30 }),
     ]).start();
-    router.push(action.route as any);
+    router.push(tool.route as any);
   };
 
   return (
-    <Animated.View style={[styles.qaWrap, { transform: [{ scale }] }]}>
-      <TouchableOpacity onPress={handlePress} activeOpacity={1} style={styles.qaTouch}>
-        <LinearGradient
-          colors={action.gradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[
-            styles.qaBtn,
-            {
-              borderRadius: colors.radius,
-              shadowColor: action.glow,
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.5,
-              shadowRadius: 12,
-              elevation: 8,
-            },
-          ]}
-        >
-          {action.iconSet === "ion" ? (
-            <Ionicons name={action.icon as any} size={28} color="#fff" />
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <TouchableOpacity
+        activeOpacity={0.7}
+        onPress={handlePress}
+        style={[
+          styles.toolRow,
+          { borderBottomColor: colors.border },
+        ]}
+      >
+        <View style={[styles.toolIcon, { backgroundColor: tool.dot + "15" }]}>
+          {tool.iconSet === "ion" ? (
+            <Ionicons name={tool.icon as any} size={20} color={tool.dot} />
           ) : (
-            <MaterialCommunityIcons name={action.icon as any} size={28} color="#fff" />
+            <MaterialCommunityIcons name={tool.icon as any} size={20} color={tool.dot} />
           )}
-        </LinearGradient>
-        <Text style={[styles.qaLabel, { color: colors.mutedForeground }]}>
-          {action.label}
-        </Text>
+        </View>
+        <View style={styles.toolText}>
+          <Text style={[styles.toolLabel, { color: colors.foreground }]}>{tool.label}</Text>
+          <Text style={[styles.toolSub, { color: colors.mutedForeground }]}>{tool.sub}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground + "60"} />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -118,269 +81,197 @@ function QuickActionButton({ action }: { action: QuickAction }) {
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user, missions, personality, versions, activeVersionId } = useApp();
-  const router = useRouter();
-  const headerAnim = useRef(new Animated.Value(0)).current;
+  const { user, missions, personality, versions, activeVersionId, completeMission } = useApp();
   const isWeb = Platform.OS === "web";
+  const fadeIn = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(headerAnim, {
-      toValue: 1,
-      duration: 600,
-      useNativeDriver: true,
-    }).start();
+    Animated.timing(fadeIn, { toValue: 1, duration: 500, useNativeDriver: true }).start();
   }, []);
-
-  const completedToday = missions.filter((m) => m.completed).length;
-  const activeVersion = versions.find((v) => v.id === activeVersionId);
-  const charismaScore = personality.confidence > 0
-    ? Math.round(
-        (personality.confidence + personality.expressiveness + personality.presence + personality.communication) / 4
-      )
-    : null;
 
   const topPad = isWeb ? 67 : insets.top;
   const bottomPad = isWeb ? 34 : 0;
 
+  const hasPersonality = personality.confidence > 0;
+  const charismaScore = hasPersonality
+    ? Math.round((personality.confidence + personality.expressiveness + personality.presence + personality.communication) / 4)
+    : 0;
+
+  const completedToday = missions.filter((m) => m.completed).length;
+  const activeVersion = versions.find((v) => v.id === activeVersionId);
+  const previewMissions = missions.slice(0, 3);
+
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const today = new Date().getDay();
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: topPad + 16, paddingBottom: bottomPad + 100 },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View
-          style={{
-            opacity: headerAnim,
-            transform: [
-              { translateY: Animated.multiply(Animated.add(headerAnim, -1), -20) },
-            ],
-          }}
+      <Animated.View style={{ flex: 1, opacity: fadeIn }}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingTop: topPad + 20, paddingBottom: bottomPad + 100 },
+          ]}
+          showsVerticalScrollIndicator={false}
         >
-          <View style={styles.headerRow}>
+          {/* Header */}
+          <View style={styles.header}>
             <View>
               <Text style={[styles.greeting, { color: colors.mutedForeground }]}>
-                Welcome back,
+                {new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
               </Text>
-              <Text style={[styles.username, { color: colors.foreground }]}>
-                {user.name}
+              <Text style={[styles.name, { color: colors.foreground }]}>
+                {activeVersion ? activeVersion.name : user.name}
               </Text>
             </View>
-            <View style={styles.streakChip}>
-              <Ionicons name="flame" size={16} color={colors.neonYellow} />
-              <Text style={[styles.streakNum, { color: colors.neonYellow }]}>
-                {user.streak}
-              </Text>
+            <View style={[styles.streakPill, { borderColor: colors.border }]}>
+              <Ionicons name="flame" size={14} color={colors.neonYellow} />
+              <Text style={[styles.streakNum, { color: colors.foreground }]}>{user.streak}</Text>
             </View>
           </View>
 
-          <View style={[styles.xpCard, { backgroundColor: colors.card, borderRadius: colors.radius, borderColor: colors.border, borderWidth: 1 }]}>
-            <XPBar xp={user.xp} xpToNext={user.xpToNext} level={user.level} />
-          </View>
-
-          {charismaScore !== null ? (
-            <LinearGradient
-              colors={["#7C3AED", "#06B6D4"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.charismaCard, { borderRadius: colors.radius }]}
-            >
-              <Text style={styles.charismaLabel}>CHARISMA SCORE</Text>
-              <Text style={styles.charismaScore}>{charismaScore}</Text>
-              <Text style={styles.charismaSubtext}>Run another scan to update</Text>
-            </LinearGradient>
-          ) : (
-            <TouchableOpacity
-              onPress={() => router.push("/scan")}
-              style={[styles.scanCTA, { backgroundColor: colors.card, borderRadius: colors.radius, borderColor: colors.primary + "60", borderWidth: 1 }]}
-            >
-              <Ionicons name="scan-outline" size={24} color={colors.primary} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[styles.ctaTitle, { color: colors.foreground }]}>
-                  Discover your personality
-                </Text>
-                <Text style={[styles.ctaSubtitle, { color: colors.mutedForeground }]}>
-                  Run your first AI scan
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
-            </TouchableOpacity>
-          )}
-
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            Quick Actions
-          </Text>
-          <View style={styles.qaGrid}>
-            {QUICK_ACTIONS.map((action) => (
-              <QuickActionButton key={action.id} action={action} />
-            ))}
-          </View>
-
-          <View style={styles.missionPreviewHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground, marginBottom: 0 }]}>
-              Today's Missions
-            </Text>
-            <Text style={[styles.missionCount, { color: colors.primary }]}>
-              {completedToday}/{missions.length}
-            </Text>
-          </View>
-
-          <View style={[styles.progressRow, { backgroundColor: colors.secondary, borderRadius: 8 }]}>
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  backgroundColor: colors.neonGreen,
-                  width: `${(completedToday / missions.length) * 100}%`,
-                  borderRadius: 8,
-                  shadowColor: colors.neonGreen,
-                  shadowOffset: { width: 0, height: 0 },
-                  shadowOpacity: 0.6,
-                  shadowRadius: 6,
-                },
-              ]}
+          {/* Hero Score Ring */}
+          <View style={styles.heroSection}>
+            <ScoreRing
+              score={hasPersonality ? charismaScore : user.level * 8}
+              size={180}
+              strokeWidth={8}
+              label={hasPersonality ? "CHARISMA" : "LEVEL"}
+              sublabel={hasPersonality ? (charismaScore >= 70 ? "Strong presence" : "Keep leveling up") : `${user.xp} / ${user.xpToNext} XP`}
+              color={colors.primary}
             />
           </View>
 
-          <TouchableOpacity
-            onPress={() => router.push("/(tabs)/missions")}
-            style={[
-              styles.missionLink,
-              { borderColor: colors.border, borderWidth: 1, borderRadius: colors.radius, backgroundColor: colors.card },
-            ]}
-          >
-            <Text style={[styles.missionLinkText, { color: colors.foreground }]}>
-              View all missions
-            </Text>
-            <Ionicons name="arrow-forward" size={18} color={colors.primary} />
-          </TouchableOpacity>
-
-          {activeVersion && (
-            <>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-                Active Version
-              </Text>
-              <LinearGradient
-                colors={activeVersion.gradientColors as [string, string]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.activeVersionCard, { borderRadius: colors.radius }]}
+          {/* Stats Row */}
+          <View style={[styles.statsRow, { borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth }]}>
+            {[
+              { label: "LEVEL", value: user.level.toString() },
+              { label: "STREAK", value: user.streak.toString() },
+              { label: "DONE", value: `${completedToday}/${missions.length}` },
+            ].map((stat, i) => (
+              <View
+                key={stat.label}
+                style={[
+                  styles.stat,
+                  i < 2 ? { borderRightColor: colors.border, borderRightWidth: StyleSheet.hairlineWidth } : null,
+                ]}
               >
-                <Text style={styles.avName}>{activeVersion.name}</Text>
-                <Text style={styles.avTagline}>{activeVersion.tagline}</Text>
-              </LinearGradient>
-            </>
-          )}
-        </Animated.View>
-      </ScrollView>
+                <Text style={[styles.statNum, { color: colors.foreground }]}>{stat.value}</Text>
+                <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{stat.label}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* XP */}
+          <View style={styles.xpSection}>
+            <XPBar xp={user.xp} xpToNext={user.xpToNext} level={user.level} />
+          </View>
+
+          {/* Day strip */}
+          <View style={styles.dayStrip}>
+            {days.map((d, i) => (
+              <View key={d} style={styles.dayItem}>
+                <View
+                  style={[
+                    styles.dayDot,
+                    {
+                      backgroundColor: i === today ? colors.primary : i < today ? colors.primary + "30" : colors.border,
+                      width: i === today ? 10 : 8,
+                      height: i === today ? 10 : 8,
+                      borderRadius: 5,
+                    },
+                  ]}
+                />
+                <Text style={[styles.dayLabel, { color: i === today ? colors.foreground : colors.mutedForeground }]}>
+                  {d}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          {/* Missions */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Today</Text>
+              <TouchableOpacity onPress={() => {}}>
+                <Text style={[styles.seeAll, { color: colors.primary }]}>See all</Text>
+              </TouchableOpacity>
+            </View>
+            <View>
+              {previewMissions.map((m) => (
+                <MissionCard key={m.id} mission={m} onComplete={completeMission} />
+              ))}
+            </View>
+          </View>
+
+          {/* Tools */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Tools</Text>
+            <View style={[styles.toolsCard, { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: colors.radius, backgroundColor: colors.card }]}>
+              {TOOLS.map((tool) => (
+                <ToolRow key={tool.id} tool={tool} />
+              ))}
+            </View>
+          </View>
+        </ScrollView>
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingHorizontal: 20 },
-  headerRow: {
+  scroll: { paddingHorizontal: 24 },
+  header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 20,
+    marginBottom: 36,
   },
-  greeting: { fontSize: 14, fontWeight: "500" },
-  username: { fontSize: 28, fontWeight: "800" },
-  streakChip: {
+  greeting: { fontSize: 13, fontWeight: "500", marginBottom: 3 },
+  name: { fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
+  streakPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: "#F59E0B20",
+    gap: 5,
+    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#F59E0B40",
   },
-  streakNum: { fontSize: 16, fontWeight: "700" },
-  xpCard: { padding: 16, marginBottom: 16 },
-  charismaCard: {
-    padding: 24,
-    alignItems: "center",
-    marginBottom: 24,
-    gap: 6,
-  },
-  charismaLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "rgba(255,255,255,0.7)",
-    letterSpacing: 2,
-    textTransform: "uppercase",
-  },
-  charismaScore: {
-    fontSize: 64,
-    fontWeight: "800",
-    color: "#fff",
-    lineHeight: 72,
-  },
-  charismaSubtext: {
-    fontSize: 12,
-    color: "rgba(255,255,255,0.6)",
-  },
-  scanCTA: {
+  streakNum: { fontSize: 14, fontWeight: "700" },
+  heroSection: { alignItems: "center", marginBottom: 36 },
+  statsRow: { flexDirection: "row", marginBottom: 28 },
+  stat: { flex: 1, alignItems: "center", paddingVertical: 16 },
+  statNum: { fontSize: 22, fontWeight: "800", letterSpacing: -0.5, marginBottom: 3 },
+  statLabel: { fontSize: 10, fontWeight: "600", letterSpacing: 1.5, textTransform: "uppercase" },
+  xpSection: { marginBottom: 28 },
+  dayStrip: { flexDirection: "row", justifyContent: "space-between", marginBottom: 36 },
+  dayItem: { alignItems: "center", gap: 6 },
+  dayDot: {},
+  dayLabel: { fontSize: 10, fontWeight: "600" },
+  section: { marginBottom: 32 },
+  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
+  sectionTitle: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3, marginBottom: 0 },
+  seeAll: { fontSize: 13, fontWeight: "600" },
+  toolsCard: { overflow: "hidden" },
+  toolRow: {
     flexDirection: "row",
     alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     gap: 14,
-    padding: 16,
-    marginBottom: 24,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  ctaTitle: { fontSize: 15, fontWeight: "600" },
-  ctaSubtitle: { fontSize: 12 },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 14,
-  },
-  qaGrid: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 28,
-  },
-  qaWrap: { width: "23%" },
-  qaTouch: { alignItems: "center", gap: 8 },
-  qaBtn: {
-    width: "100%",
-    aspectRatio: 1,
+  toolIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },
-  qaLabel: { fontSize: 11, fontWeight: "600", textAlign: "center" },
-  missionPreviewHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10,
-  },
-  missionCount: { fontSize: 16, fontWeight: "700" },
-  progressRow: {
-    height: 8,
-    marginBottom: 14,
-    overflow: "hidden",
-  },
-  progressFill: { height: "100%" },
-  missionLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 14,
-    marginBottom: 24,
-  },
-  missionLinkText: { fontSize: 15, fontWeight: "600" },
-  activeVersionCard: {
-    padding: 20,
-    gap: 4,
-  },
-  avName: { fontSize: 18, fontWeight: "700", color: "#fff" },
-  avTagline: { fontSize: 14, color: "rgba(255,255,255,0.8)" },
+  toolText: { flex: 1, gap: 2 },
+  toolLabel: { fontSize: 14, fontWeight: "600" },
+  toolSub: { fontSize: 12 },
 });

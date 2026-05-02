@@ -1,6 +1,5 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -14,71 +13,37 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ScoreRing } from "@/components/ScoreRing";
 import { useColors } from "@/hooks/useColors";
 
-type PracticeState = "idle" | "recording" | "analyzing" | "results";
+type State = "idle" | "recording" | "analyzing" | "results";
 
-interface SpeechResult {
+interface Result {
   fillerWords: number;
   speed: "too slow" | "good" | "too fast";
   confidence: number;
-  pauses: number;
-  feedback: string[];
   score: number;
+  feedback: string[];
 }
 
-const MOCK_RESULTS: SpeechResult[] = [
-  {
-    fillerWords: 3,
-    speed: "too fast",
-    confidence: 62,
-    pauses: 1,
-    feedback: [
-      "Slow down — speak 20% slower for authority",
-      "3 filler words detected (um, uh). Try pausing instead",
-      "Add 2-second pauses after key points",
-    ],
-    score: 68,
-  },
-  {
-    fillerWords: 1,
-    speed: "good",
-    confidence: 78,
-    pauses: 4,
-    feedback: [
-      "Great pacing — you sound natural and controlled",
-      "1 filler word caught. Almost filler-free!",
-      "Your pauses add authority — keep that up",
-    ],
-    score: 82,
-  },
-  {
-    fillerWords: 0,
-    speed: "good",
-    confidence: 91,
-    pauses: 5,
-    feedback: [
-      "Zero filler words — elite level clarity",
-      "Perfect pacing with confident delivery",
-      "Your pauses command attention",
-    ],
-    score: 94,
-  },
+const MOCK: Result[] = [
+  { fillerWords: 3, speed: "too fast", confidence: 62, score: 68, feedback: ["Slow down 20% — speed kills authority", "3 filler words caught. Replace with 1-second pauses", "Pause after key points for gravity"] },
+  { fillerWords: 1, speed: "good", confidence: 78, score: 82, feedback: ["Great pacing — natural and controlled", "Nearly filler-free. One more session and you're clean", "Your rhythm commands the room"] },
+  { fillerWords: 0, speed: "good", confidence: 91, score: 94, feedback: ["Zero fillers — elite level clarity", "Perfect pacing with confident delivery", "Your silence speaks louder than most people's words"] },
 ];
 
 const TIPS = [
-  { icon: "timer-outline", tip: "Speak 130–150 words per minute for authority", color: "#7C3AED" },
-  { icon: "pause-circle-outline", tip: "Pause 2 seconds after key points", color: "#06B6D4" },
-  { icon: "mic-outline", tip: "Record yourself daily for 30 days", color: "#EC4899" },
-  { icon: "eye-outline", tip: "Maintain eye contact while speaking", color: "#10B981" },
+  { icon: "timer-outline" as const, text: "130–150 words/min is the authority zone", color: "#7C3AED" },
+  { icon: "pause-circle-outline" as const, text: "2-second pauses after key points", color: "#06B6D4" },
+  { icon: "mic-outline" as const, text: "Record yourself daily for 30 days", color: "#22C55E" },
 ];
 
 export default function PracticeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === "web";
-  const [practiceState, setPracticeState] = useState<PracticeState>("idle");
-  const [result, setResult] = useState<SpeechResult | null>(null);
+  const [state, setState] = useState<State>("idle");
+  const [result, setResult] = useState<Result | null>(null);
   const [timer, setTimer] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -87,200 +52,170 @@ export default function PracticeScreen() {
   const bottomPad = isWeb ? 34 : 0;
 
   useEffect(() => {
-    if (practiceState === "recording") {
+    if (state === "recording") {
       timerRef.current = setInterval(() => setTimer((t) => t + 1), 1000);
       const pulse = Animated.loop(
         Animated.sequence([
-          Animated.timing(pulseAnim, { toValue: 1.15, duration: 600, useNativeDriver: true }),
-          Animated.timing(pulseAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
+          Animated.timing(pulseAnim, { toValue: 1.12, duration: 700, useNativeDriver: true }),
+          Animated.timing(pulseAnim, { toValue: 1, duration: 700, useNativeDriver: true }),
         ])
       );
       pulse.start();
-      return () => {
-        clearInterval(timerRef.current!);
-        pulse.stop();
-      };
+      return () => { clearInterval(timerRef.current!); pulse.stop(); };
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
       pulseAnim.setValue(1);
       setTimer(0);
     }
-  }, [practiceState]);
+  }, [state]);
 
-  const startRecording = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setPracticeState("recording");
+  const start = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    setState("recording");
   };
 
-  const stopRecording = () => {
+  const stop = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setPracticeState("analyzing");
+    setState("analyzing");
     setTimeout(() => {
-      const mock = MOCK_RESULTS[Math.floor(Math.random() * MOCK_RESULTS.length)];
-      setResult(mock);
-      setPracticeState("results");
-      Animated.spring(resultAnim, { toValue: 1, useNativeDriver: true, damping: 16, stiffness: 120 }).start();
+      const r = MOCK[Math.floor(Math.random() * MOCK.length)];
+      setResult(r);
+      setState("results");
+      Animated.spring(resultAnim, { toValue: 1, useNativeDriver: true, damping: 18, stiffness: 120 }).start();
     }, 2500);
   };
 
   const reset = () => {
-    setPracticeState("idle");
+    setState("idle");
     setResult(null);
     resultAnim.setValue(0);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  const formatTime = (s: number) =>
+  const fmt = (s: number) =>
     `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-  const scoreColor = (s: number) => {
-    if (s >= 85) return colors.neonGreen;
-    if (s >= 65) return colors.neonYellow;
-    return colors.neonPink;
-  };
+  const scoreColor = (s: number) => s >= 85 ? colors.neonGreen : s >= 65 ? colors.neonYellow : colors.neonPink;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
       <ScrollView
-        style={{ flex: 1 }}
         contentContainerStyle={[
           styles.scroll,
-          { paddingTop: topPad + 16, paddingBottom: bottomPad + 100 },
+          { paddingTop: topPad + 20, paddingBottom: bottomPad + 100 },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.pageTitle, { color: colors.foreground }]}>
-          Speaking Practice
-        </Text>
+        <Text style={[styles.pageTitle, { color: colors.foreground }]}>Practice</Text>
         <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          Record yourself and get AI feedback
+          Record yourself. Get AI feedback.
         </Text>
 
-        {practiceState === "idle" && (
+        {state === "idle" && (
           <>
-            <TouchableOpacity onPress={startRecording}>
-              <LinearGradient
-                colors={["#7C3AED", "#EC4899"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.micBtnContainer, { borderRadius: 60 }]}
-              >
-                <Ionicons name="mic" size={40} color="#fff" />
-              </LinearGradient>
-            </TouchableOpacity>
-            <Text style={[styles.tapPrompt, { color: colors.mutedForeground }]}>
-              Tap to start recording
-            </Text>
-
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              Pro Tips
-            </Text>
-            {TIPS.map((t, i) => (
-              <View
-                key={i}
+            <TouchableOpacity onPress={start} style={styles.micArea}>
+              <Animated.View
                 style={[
-                  styles.tipRow,
+                  styles.micRing,
                   {
-                    backgroundColor: colors.card,
-                    borderRadius: colors.radius,
-                    borderColor: colors.border,
-                    borderWidth: 1,
-                    marginBottom: 10,
+                    borderColor: colors.primary + "30",
+                    transform: [{ scale: pulseAnim }],
                   },
                 ]}
-              >
-                <View style={[styles.tipIcon, { backgroundColor: t.color + "20" }]}>
-                  <Ionicons name={t.icon as any} size={20} color={t.color} />
-                </View>
-                <Text style={[styles.tipText, { color: colors.foreground }]} numberOfLines={2}>
-                  {t.tip}
-                </Text>
+              />
+              <View style={[styles.micBtn, { backgroundColor: colors.primary }]}>
+                <Ionicons name="mic" size={32} color="#fff" />
+              </View>
+            </TouchableOpacity>
+            <Text style={[styles.tapHint, { color: colors.mutedForeground }]}>Tap to start</Text>
+
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <Text style={[styles.tipsTitle, { color: colors.foreground }]}>Tips</Text>
+            {TIPS.map((t, i) => (
+              <View key={i} style={[styles.tipRow, { borderBottomColor: colors.border }]}>
+                <View style={[styles.tipDot, { backgroundColor: t.color }]} />
+                <Text style={[styles.tipText, { color: colors.foreground }]}>{t.text}</Text>
               </View>
             ))}
           </>
         )}
 
-        {practiceState === "recording" && (
+        {state === "recording" && (
           <View style={styles.recordingView}>
-            <Animated.View style={[styles.pulseRing, { transform: [{ scale: pulseAnim }], borderColor: "#EC4899" + "60", backgroundColor: "#EC4899" + "10" }]} />
+            <Animated.View
+              style={[styles.pulseRing, { borderColor: "#EC4899" + "40", transform: [{ scale: pulseAnim }] }]}
+            />
             <TouchableOpacity
-              onPress={stopRecording}
+              onPress={stop}
               style={[styles.stopBtn, { backgroundColor: "#EC4899" }]}
             >
-              <Ionicons name="stop" size={32} color="#fff" />
+              <Ionicons name="stop" size={28} color="#fff" />
             </TouchableOpacity>
-            <Text style={[styles.timer, { color: colors.foreground }]}>
-              {formatTime(timer)}
-            </Text>
-            <Text style={[styles.recordingLabel, { color: "#EC4899" }]}>
-              Recording...
-            </Text>
-            <Text style={[styles.tapToStop, { color: colors.mutedForeground }]}>
-              Tap to stop and analyze
-            </Text>
+            <Text style={[styles.timer, { color: colors.foreground }]}>{fmt(timer)}</Text>
+            <Text style={[styles.recordingLabel, { color: "#EC4899" }]}>Recording</Text>
+            <Text style={[styles.tapStop, { color: colors.mutedForeground }]}>Tap to stop and analyze</Text>
           </View>
         )}
 
-        {practiceState === "analyzing" && (
-          <View style={styles.analyzingView}>
-            <MaterialCommunityIcons name="brain" size={48} color={colors.primary} />
-            <Text style={[styles.analyzingTitle, { color: colors.foreground }]}>
-              Analyzing your speech...
-            </Text>
-            <Text style={[styles.analyzingSubtext, { color: colors.mutedForeground }]}>
+        {state === "analyzing" && (
+          <View style={styles.analysisView}>
+            <Ionicons name="hardware-chip-outline" size={40} color={colors.primary} />
+            <Text style={[styles.analysisTitle, { color: colors.foreground }]}>Analyzing...</Text>
+            <Text style={[styles.analysisSub, { color: colors.mutedForeground }]}>
               Detecting filler words, speed, confidence
             </Text>
           </View>
         )}
 
-        {practiceState === "results" && result && (
-          <Animated.View
-            style={{ opacity: resultAnim, transform: [{ scale: resultAnim }] }}
-          >
-            <View style={[styles.scoreCard, { backgroundColor: colors.card, borderRadius: colors.radius, borderColor: colors.border, borderWidth: 1 }]}>
-              <Text style={[styles.scoreLabel, { color: colors.mutedForeground }]}>
-                SPEECH SCORE
-              </Text>
-              <Text style={[styles.score, { color: scoreColor(result.score) }]}>
-                {result.score}
-              </Text>
-              <Text style={[styles.scoreSubtext, { color: colors.mutedForeground }]}>
-                {result.score >= 85 ? "Elite communicator" : result.score >= 65 ? "Getting stronger" : "Room to grow"}
-              </Text>
+        {state === "results" && result && (
+          <Animated.View style={{ opacity: resultAnim }}>
+            <View style={styles.scoreCenter}>
+              <ScoreRing
+                score={result.score}
+                size={160}
+                strokeWidth={7}
+                label="SCORE"
+                sublabel={result.score >= 85 ? "Elite" : result.score >= 65 ? "Strong" : "Keep going"}
+                color={scoreColor(result.score)}
+              />
             </View>
 
-            <View style={styles.metricsRow}>
+            <View style={[styles.metricRow, { borderColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth }]}>
               {[
-                { label: "Filler Words", value: result.fillerWords.toString(), color: result.fillerWords === 0 ? colors.neonGreen : colors.neonYellow },
-                { label: "Speed", value: result.speed === "good" ? "Perfect" : result.speed, color: result.speed === "good" ? colors.neonGreen : colors.neonPink },
-                { label: "Confidence", value: `${result.confidence}%`, color: scoreColor(result.confidence) },
-              ].map((m) => (
-                <View key={m.label} style={[styles.metricBox, { backgroundColor: colors.card, borderRadius: colors.radius, borderColor: colors.border, borderWidth: 1 }]}>
+                { label: "FILLERS", value: result.fillerWords.toString(), color: result.fillerWords === 0 ? colors.neonGreen : colors.neonYellow },
+                { label: "SPEED", value: result.speed === "good" ? "Perfect" : result.speed, color: result.speed === "good" ? colors.neonGreen : colors.neonPink },
+                { label: "CONFIDENCE", value: `${result.confidence}%`, color: scoreColor(result.confidence) },
+              ].map((m, i) => (
+                <View
+                  key={m.label}
+                  style={[
+                    styles.metric,
+                    { borderColor: colors.border },
+                    i < 2 ? { borderRightWidth: StyleSheet.hairlineWidth } : null,
+                  ]}
+                >
                   <Text style={[styles.metricVal, { color: m.color }]}>{m.value}</Text>
                   <Text style={[styles.metricLabel, { color: colors.mutedForeground }]}>{m.label}</Text>
                 </View>
               ))}
             </View>
 
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              Feedback
-            </Text>
-            {result.feedback.map((fb, i) => (
-              <View key={i} style={[styles.fbRow, { backgroundColor: colors.card, borderRadius: colors.radius, borderColor: colors.border, borderWidth: 1, marginBottom: 10 }]}>
-                <Ionicons name="bulb-outline" size={18} color={colors.primary} />
-                <Text style={[styles.fbText, { color: colors.foreground }]} numberOfLines={3}>
-                  {fb}
-                </Text>
-              </View>
-            ))}
+            <View style={styles.feedbackSection}>
+              <Text style={[styles.fbTitle, { color: colors.foreground }]}>Feedback</Text>
+              {result.feedback.map((f, i) => (
+                <View key={i} style={[styles.fbRow, { borderBottomColor: colors.border }]}>
+                  <View style={[styles.fbDot, { backgroundColor: colors.primary }]} />
+                  <Text style={[styles.fbText, { color: colors.foreground }]}>{f}</Text>
+                </View>
+              ))}
+            </View>
 
             <TouchableOpacity
               onPress={reset}
-              style={[styles.retryBtn, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
+              style={[styles.retryBtn, { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: colors.radius }]}
             >
-              <Ionicons name="refresh" size={18} color="#fff" />
-              <Text style={styles.retryText}>Practice Again</Text>
+              <Ionicons name="refresh-outline" size={16} color={colors.foreground} />
+              <Text style={[styles.retryText, { color: colors.foreground }]}>Practice again</Text>
             </TouchableOpacity>
           </Animated.View>
         )}
@@ -291,65 +226,37 @@ export default function PracticeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingHorizontal: 20, alignItems: "stretch" },
-  pageTitle: { fontSize: 32, fontWeight: "800", marginBottom: 6 },
-  subtitle: { fontSize: 14, marginBottom: 32 },
-  micBtnContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    alignSelf: "center",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#7C3AED",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 20,
-    elevation: 10,
-    marginBottom: 16,
-  },
-  tapPrompt: { textAlign: "center", fontSize: 14, marginBottom: 36 },
-  sectionTitle: { fontSize: 18, fontWeight: "700", marginBottom: 12 },
-  tipRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
-  tipIcon: { width: 40, height: 40, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  tipText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  scroll: { paddingHorizontal: 24 },
+  pageTitle: { fontSize: 32, fontWeight: "800", letterSpacing: -1, marginBottom: 6 },
+  subtitle: { fontSize: 14, marginBottom: 40 },
+  micArea: { alignSelf: "center", width: 120, height: 120, alignItems: "center", justifyContent: "center", marginBottom: 16 },
+  micRing: { position: "absolute", width: 120, height: 120, borderRadius: 60, borderWidth: 1.5 },
+  micBtn: { width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center" },
+  tapHint: { textAlign: "center", fontSize: 13, marginBottom: 36 },
+  divider: { height: StyleSheet.hairlineWidth, marginBottom: 24 },
+  tipsTitle: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3, marginBottom: 4 },
+  tipRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth },
+  tipDot: { width: 7, height: 7, borderRadius: 4 },
+  tipText: { fontSize: 14, lineHeight: 20, flex: 1 },
   recordingView: { alignItems: "center", paddingVertical: 40, gap: 16 },
-  pulseRing: {
-    position: "absolute",
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    borderWidth: 2,
-    top: 24,
-  },
-  stopBtn: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#EC4899",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  timer: { fontSize: 32, fontWeight: "700" },
-  recordingLabel: { fontSize: 14, fontWeight: "600" },
-  tapToStop: { fontSize: 13 },
-  analyzingView: { alignItems: "center", paddingVertical: 60, gap: 16 },
-  analyzingTitle: { fontSize: 22, fontWeight: "700" },
-  analyzingSubtext: { fontSize: 14 },
-  scoreCard: { alignItems: "center", padding: 28, marginBottom: 16, gap: 6 },
-  scoreLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" },
-  score: { fontSize: 72, fontWeight: "800" },
-  scoreSubtext: { fontSize: 14 },
-  metricsRow: { flexDirection: "row", gap: 10, marginBottom: 24 },
-  metricBox: { flex: 1, alignItems: "center", padding: 14, gap: 4 },
-  metricVal: { fontSize: 16, fontWeight: "700" },
-  metricLabel: { fontSize: 11, textAlign: "center" },
-  fbRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 14 },
+  pulseRing: { position: "absolute", width: 140, height: 140, borderRadius: 70, borderWidth: 1.5, top: 12 },
+  stopBtn: { width: 100, height: 100, borderRadius: 50, alignItems: "center", justifyContent: "center" },
+  timer: { fontSize: 36, fontWeight: "700", letterSpacing: -1 },
+  recordingLabel: { fontSize: 13, fontWeight: "600", letterSpacing: 1 },
+  tapStop: { fontSize: 13 },
+  analysisView: { alignItems: "center", paddingVertical: 60, gap: 14 },
+  analysisTitle: { fontSize: 22, fontWeight: "700" },
+  analysisSub: { fontSize: 14 },
+  scoreCenter: { alignItems: "center", marginBottom: 28 },
+  metricRow: { flexDirection: "row", marginBottom: 28 },
+  metric: { flex: 1, alignItems: "center", paddingVertical: 16 },
+  metricVal: { fontSize: 16, fontWeight: "700", marginBottom: 3 },
+  metricLabel: { fontSize: 10, fontWeight: "600", letterSpacing: 1, textTransform: "uppercase" },
+  feedbackSection: { marginBottom: 24 },
+  fbTitle: { fontSize: 18, fontWeight: "700", letterSpacing: -0.3, marginBottom: 8 },
+  fbRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  fbDot: { width: 6, height: 6, borderRadius: 3, marginTop: 5 },
   fbText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  retryBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, marginTop: 8 },
-  retryText: { fontSize: 16, fontWeight: "700", color: "#fff" },
+  retryBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 14 },
+  retryText: { fontSize: 14, fontWeight: "600" },
 });

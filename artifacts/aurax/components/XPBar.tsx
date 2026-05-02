@@ -19,10 +19,7 @@ export function XPBar({ xp, xpToNext, level }: XPBarProps) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withSpring(xp / xpToNext, {
-      damping: 20,
-      stiffness: 80,
-    });
+    progress.value = withSpring(xp / xpToNext, { damping: 24, stiffness: 80 });
   }, [xp, xpToNext]);
 
   const barStyle = useAnimatedStyle(() => ({
@@ -32,32 +29,16 @@ export function XPBar({ xp, xpToNext, level }: XPBarProps) {
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
-        <Text style={[styles.levelText, { color: colors.primary }]}>
+        <Text style={[styles.levelTag, { color: colors.primary }]}>
           LVL {level}
         </Text>
         <Text style={[styles.xpText, { color: colors.mutedForeground }]}>
           {xp} / {xpToNext} XP
         </Text>
       </View>
-      <View
-        style={[
-          styles.track,
-          { backgroundColor: colors.secondary, borderRadius: colors.radius },
-        ]}
-      >
+      <View style={[styles.track, { backgroundColor: colors.secondary }]}>
         <Animated.View
-          style={[
-            styles.fill,
-            barStyle,
-            {
-              borderRadius: colors.radius,
-              backgroundColor: colors.primary,
-              shadowColor: colors.primary,
-              shadowOffset: { width: 0, height: 0 },
-              shadowOpacity: 0.8,
-              shadowRadius: 6,
-            },
-          ]}
+          style={[styles.fill, barStyle, { backgroundColor: colors.primary }]}
         />
       </View>
     </View>
@@ -65,30 +46,10 @@ export function XPBar({ xp, xpToNext, level }: XPBarProps) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-    gap: 6,
-  },
-  labelRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  levelText: {
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  xpText: {
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  track: {
-    height: 8,
-    width: "100%",
-    overflow: "hidden",
-  },
-  fill: {
-    height: "100%",
-  },
+  container: { width: "100%", gap: 8 },
+  labelRow: { flexDirection: "row", justifyContent: "space-between" },
+  levelTag: { fontSize: 12, fontWeight: "700", letterSpacing: 1 },
+  xpText: { fontSize: 12, fontWeight: "500" },
+  track: { height: 4, borderRadius: 2, overflow: "hidden" },
+  fill: { height: "100%", borderRadius: 2 },
 });

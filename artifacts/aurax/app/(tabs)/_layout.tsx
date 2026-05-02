@@ -1,11 +1,11 @@
-import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import React from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
 
@@ -38,8 +38,6 @@ function NativeTabLayout() {
 
 function ClassicTabLayout() {
   const colors = useColors();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
 
@@ -49,93 +47,75 @@ function ClassicTabLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: false,
+        tabBarShowLabel: false,
         tabBarStyle: {
           position: "absolute",
-          backgroundColor: isIOS ? "transparent" : colors.card,
-          borderTopWidth: 1,
+          backgroundColor: isIOS ? "transparent" : colors.background,
+          borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: colors.border,
           elevation: 0,
-          ...(isWeb ? { height: 84 } : {}),
+          height: isWeb ? 64 : 56,
         },
         tabBarBackground: () =>
           isIOS ? (
-            <BlurView
-              intensity={80}
-              tint="dark"
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: colors.card },
-              ]}
-            />
-          ) : null,
-        tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: "600",
-          marginTop: -2,
-        },
+            <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
+          ) : (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
+          ),
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
-          tabBarIcon: ({ color, size }) =>
+          tabBarIcon: ({ color, size, focused }) =>
             isIOS ? (
-              <SymbolView name="house.fill" tintColor={color} size={size} />
+              <SymbolView name={focused ? "house.fill" : "house"} tintColor={color} size={size} />
             ) : (
-              <Ionicons name="home" size={size} color={color} />
+              <Ionicons name={focused ? "home" : "home-outline"} size={size} color={color} />
             ),
         }}
       />
       <Tabs.Screen
         name="missions"
         options={{
-          title: "Missions",
-          tabBarIcon: ({ color, size }) =>
+          tabBarIcon: ({ color, size, focused }) =>
             isIOS ? (
               <SymbolView name="target" tintColor={color} size={size} />
             ) : (
-              <MaterialCommunityIcons name="target" size={size} color={color} />
+              <MaterialCommunityIcons name={focused ? "target" : "target"} size={size} color={color} />
             ),
         }}
       />
       <Tabs.Screen
         name="practice"
         options={{
-          title: "Practice",
-          tabBarIcon: ({ color, size }) =>
+          tabBarIcon: ({ color, size, focused }) =>
             isIOS ? (
-              <SymbolView name="mic.fill" tintColor={color} size={size} />
+              <SymbolView name={focused ? "mic.fill" : "mic"} tintColor={color} size={size} />
             ) : (
-              <Ionicons name="mic" size={size} color={color} />
+              <Ionicons name={focused ? "mic" : "mic-outline"} size={size} color={color} />
             ),
         }}
       />
       <Tabs.Screen
         name="social"
         options={{
-          title: "Social",
-          tabBarIcon: ({ color, size }) =>
+          tabBarIcon: ({ color, size, focused }) =>
             isIOS ? (
-              <SymbolView name="person.2.fill" tintColor={color} size={size} />
+              <SymbolView name={focused ? "person.2.fill" : "person.2"} tintColor={color} size={size} />
             ) : (
-              <Ionicons name="people" size={size} color={color} />
+              <Ionicons name={focused ? "people" : "people-outline"} size={size} color={color} />
             ),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
-          tabBarIcon: ({ color, size }) =>
+          tabBarIcon: ({ color, size, focused }) =>
             isIOS ? (
-              <SymbolView name="person.circle.fill" tintColor={color} size={size} />
+              <SymbolView name={focused ? "person.circle.fill" : "person.circle"} tintColor={color} size={size} />
             ) : (
-              <Ionicons name="person-circle" size={size} color={color} />
+              <Ionicons name={focused ? "person-circle" : "person-circle-outline"} size={size} color={color} />
             ),
         }}
       />
@@ -144,8 +124,6 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
-  if (isLiquidGlassAvailable()) {
-    return <NativeTabLayout />;
-  }
+  if (isLiquidGlassAvailable()) return <NativeTabLayout />;
   return <ClassicTabLayout />;
 }
