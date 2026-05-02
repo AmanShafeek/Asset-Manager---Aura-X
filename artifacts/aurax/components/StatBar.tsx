@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
@@ -22,31 +23,40 @@ export function StatBar({ label, value, color, delay = 0 }: StatBarProps) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withDelay(delay, withTiming(value / 100, { duration: 900 }));
+    progress.value = withDelay(delay, withTiming(value / 100, { duration: 1000 }));
   }, [value, delay]);
 
   const fillStyle = useAnimatedStyle(() => ({
-    width: `${Math.min(progress.value * 100, 100)}%`,
+    width: `${Math.min(progress.value * 100, 100)}%` as any,
   }));
 
   return (
     <View style={styles.row}>
       <View style={styles.labelRow}>
-        <Text style={[styles.label, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>{label}</Text>
-        <Text style={[styles.value, { color: color, fontFamily: fonts.bold }]}>{value}%</Text>
+        <Text style={[styles.label, { color: colors.mutedForeground, fontFamily: fonts.semiBold }]}>
+          {label}
+        </Text>
+        <Text style={[styles.value, { color, fontFamily: fonts.extraBold }]}>{value}%</Text>
       </View>
       <View style={[styles.track, { backgroundColor: colors.secondary }]}>
-        <Animated.View style={[styles.fill, fillStyle, { backgroundColor: color }]} />
+        <Animated.View style={[styles.fillWrap, fillStyle]}>
+          <LinearGradient
+            colors={[color, color + "80"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 8, marginBottom: 18 },
-  labelRow: { flexDirection: "row", justifyContent: "space-between" },
+  row: { gap: 9, marginBottom: 18 },
+  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   label: { fontSize: 13 },
-  value: { fontSize: 13 },
-  track: { height: 4, borderRadius: 2, overflow: "hidden" },
-  fill: { height: "100%", borderRadius: 2 },
+  value: { fontSize: 14 },
+  track: { height: 6, borderRadius: 3, overflow: "hidden" },
+  fillWrap: { height: "100%", borderRadius: 3, overflow: "hidden" },
 });

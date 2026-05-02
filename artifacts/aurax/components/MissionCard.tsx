@@ -8,10 +8,10 @@ import { Mission } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 const CATEGORY_COLORS: Record<string, string> = {
-  confidence: "#7C3AED",
-  social: "#EC4899",
-  presence: "#06B6D4",
-  communication: "#22C55E",
+  confidence:    "#9061F9",
+  social:        "#F472B6",
+  presence:      "#22D3EE",
+  communication: "#34D399",
 };
 
 interface MissionCardProps {
@@ -23,24 +23,14 @@ interface MissionCardProps {
 export function MissionCard({ mission, onComplete, delay = 0 }: MissionCardProps) {
   const colors = useColors();
   const scaleAnim = useRef(new Animated.Value(1)).current;
-  const slideAnim = useRef(new Animated.Value(16)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const dot = CATEGORY_COLORS[mission.category] ?? colors.primary;
+  const slideAnim = useRef(new Animated.Value(18)).current;
+  const fadeAnim  = useRef(new Animated.Value(0)).current;
+  const dot       = CATEGORY_COLORS[mission.category] ?? colors.primary;
 
   React.useEffect(() => {
     Animated.parallel([
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 380,
-        delay,
-        useNativeDriver: true,
-      }),
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 380,
-        delay,
-        useNativeDriver: true,
-      }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 360, delay, useNativeDriver: true }),
+      Animated.timing(fadeAnim,  { toValue: 1, duration: 360, delay, useNativeDriver: true }),
     ]).start();
   }, []);
 
@@ -49,7 +39,7 @@ export function MissionCard({ mission, onComplete, delay = 0 }: MissionCardProps
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Animated.sequence([
       Animated.spring(scaleAnim, { toValue: 0.97, useNativeDriver: true, speed: 40 }),
-      Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, speed: 25 }),
+      Animated.spring(scaleAnim, { toValue: 1,    useNativeDriver: true, speed: 25 }),
     ]).start(() => onComplete(mission.id));
   };
 
@@ -61,13 +51,22 @@ export function MissionCard({ mission, onComplete, delay = 0 }: MissionCardProps
       }}
     >
       <TouchableOpacity
-        activeOpacity={0.7}
+        activeOpacity={0.72}
         onPress={handleComplete}
         disabled={mission.completed}
-        style={[styles.card, { borderBottomColor: colors.border, opacity: mission.completed ? 0.42 : 1 }]}
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            opacity: mission.completed ? 0.45 : 1,
+          },
+        ]}
       >
-        <View style={[styles.dot, { backgroundColor: dot }]} />
-        <View style={styles.content}>
+        {/* Left accent bar */}
+        <View style={[styles.accentBar, { backgroundColor: dot }]} />
+
+        <View style={styles.body}>
           <Text
             style={[
               styles.title,
@@ -81,16 +80,20 @@ export function MissionCard({ mission, onComplete, delay = 0 }: MissionCardProps
           >
             {mission.title}
           </Text>
-          <Text style={[styles.desc, { color: colors.mutedForeground, fontFamily: fonts.regular }]} numberOfLines={1}>
+          <Text
+            style={[styles.desc, { color: colors.mutedForeground, fontFamily: fonts.regular }]}
+            numberOfLines={1}
+          >
             {mission.description}
           </Text>
         </View>
+
         <View style={styles.right}>
-          <Text style={[styles.xp, { color: mission.completed ? colors.mutedForeground : dot, fontFamily: fonts.bold }]}>
-            +{mission.xp}
-          </Text>
+          <View style={[styles.xpBadge, { backgroundColor: dot + "18" }]}>
+            <Text style={[styles.xp, { color: dot, fontFamily: fonts.extraBold }]}>+{mission.xp}</Text>
+          </View>
           {mission.completed ? (
-            <Ionicons name="checkmark-circle" size={24} color={colors.neonGreen} />
+            <Ionicons name="checkmark-circle" size={26} color={colors.neonGreen} />
           ) : (
             <View style={[styles.circle, { borderColor: colors.border }]} />
           )}
@@ -104,15 +107,25 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 17,
+    marginBottom: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden",
     gap: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingRight: 16,
+    paddingVertical: 15,
   },
-  dot: { width: 7, height: 7, borderRadius: 4, flexShrink: 0 },
-  content: { flex: 1, gap: 4 },
-  title: { fontSize: 15 },
+  accentBar: {
+    width: 3,
+    alignSelf: "stretch",
+    borderRadius: 0,
+    minHeight: 48,
+  },
+  body: { flex: 1, gap: 4 },
+  title: { fontSize: 14.5 },
   desc: { fontSize: 12, lineHeight: 16 },
-  right: { alignItems: "center", gap: 6 },
+  right: { alignItems: "center", gap: 7 },
+  xpBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   xp: { fontSize: 12 },
-  circle: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5 },
+  circle: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5 },
 });
