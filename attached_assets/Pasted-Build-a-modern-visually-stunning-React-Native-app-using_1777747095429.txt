@@ -1,0 +1,218 @@
+Build a modern, visually stunning React Native app using Expo called **"AuraX"** — an AI-powered personality and charisma upgrade app designed specifically for teenagers (ages 15–22).
+
+The app should feel like a mix of TikTok, Duolingo, and a self-improvement game. It must be highly interactive, addictive, and gamified — NOT a static learning app.
+
+---
+
+## 🎯 CORE IDEA
+
+Users improve their confidence, communication, and personality through AI coaching, daily missions, and real-time feedback.
+
+The app should make users feel like they are upgrading themselves like a character in a game.
+
+---
+
+## 🎨 UI/UX STYLE
+
+* Dark mode default (neon + glassmorphism)
+* Smooth animations (use Reanimated + Gesture Handler)
+* Gradient accents (purple, blue, neon pink)
+* Minimal but futuristic design
+* Cards-based UI like TikTok/Instagram
+* Big, bold typography
+* Micro-interactions (button bounce, haptic feedback)
+
+---
+
+## 🧠 MAIN FEATURES
+
+### 1. 🔮 AI Personality Scanner
+
+* User journals or records voice
+* AI analyzes:
+
+  * confidence level
+  * anxiety
+  * communication style
+* Output:
+
+  * “You are 65% confident, 40% expressive”
+  * “You hesitate when speaking under pressure”
+
+Display results using animated charts.
+
+---
+
+### 2. 🎭 “Different Versions of You” (CORE VIRAL FEATURE)
+
+Generate multiple personalities:
+
+* Confident You
+* Lazy You
+* Social You
+* Leader You
+
+Each version:
+
+* Has a visual avatar
+* Has traits + behavior suggestions
+
+User can "activate" a version daily.
+
+---
+
+### 3. 🎮 Daily Missions System (ADDICTION LOOP)
+
+Generate missions like:
+
+* “Hold eye contact for 3 seconds”
+* “Speak one extra sentence in conversation”
+* “Give 1 genuine compliment”
+
+Include:
+
+* XP points
+* Level system
+* Streak counter
+* Reward animations
+
+---
+
+### 4. 🎤 Speaking Practice AI
+
+* User speaks into mic
+* Detect:
+
+  * filler words (um, uh)
+  * speed
+  * confidence
+
+Give feedback:
+
+* “You spoke too fast”
+* “Pause more for authority”
+
+---
+
+### 5. 🧘 Anxiety Reset Mode
+
+Before social situations:
+
+* Breathing animation
+* Grounding techniques
+* Confidence affirmations
+
+---
+
+### 6. 📊 Charisma Dashboard
+
+Track:
+
+* Confidence
+* Presence
+* Communication
+* Social activity
+
+Display with animated graphs and progress bars.
+
+---
+
+### 7. 🎥 Camera Feedback (Advanced Feature)
+
+* Record user
+* Analyze posture + facial expression (mock AI logic if needed)
+* Give suggestions:
+
+  * “Stand straighter”
+  * “Smile more naturally”
+
+---
+
+### 8. 🔥 Social + Viral Features
+
+* Share progress cards
+* Share “Personality Score”
+* Leaderboard among friends
+* Weekly challenges
+
+---
+
+## 🧩 TECH STACK
+
+* React Native (Expo)
+* TypeScript
+* Zustand or Redux Toolkit (state)
+* React Navigation
+* Reanimated for animations
+* Firebase (Auth + Firestore)
+* OpenAI API (for AI analysis)
+* Optional: speech-to-text for voice analysis
+
+---
+
+## 🧠 AI PROMPT LOGIC (IMPORTANT)
+
+Create reusable AI prompt functions:
+
+1. Personality Analysis Prompt:
+   “Analyze this journal/voice input and return confidence, anxiety, communication style, and actionable suggestions in JSON format.”
+
+2. Daily Mission Generator:
+   “Generate 3 small real-world social challenges for a teenager to improve confidence.”
+
+3. Feedback Engine:
+   “Analyze speaking pattern and suggest improvements.”
+
+---
+
+## 📱 APP STRUCTURE
+
+Screens:
+
+* Splash Screen (animated logo)
+* Onboarding (fun + Gen Z tone)
+* Home Dashboard
+* AI Scan Page
+* Missions Page
+* Practice Page
+* Profile Page
+* Social/Leaderboard Page
+
+---
+
+## 💡 GEN Z PERSONALITY
+
+* Use casual tone (“Let’s level up 🔥”)
+* Add emojis but not too many
+* Make it feel like a game, not self-help
+
+---
+
+## 🚀 DIFFERENTIATION (IMPORTANT)
+
+This app should NOT feel like a boring productivity app.
+
+It should feel like:
+
+* A game 🎮
+* A coach 🧠
+* A social identity tool 🔥
+
+---
+
+## 🧪 MVP REQUIREMENT
+
+Build a fully working MVP with:
+
+* Fake/mock AI responses if needed
+* Smooth UI
+* Functional navigation
+* Core features working
+
+---
+
+## 🎯 FINAL GOAL
+
+Create an app that teenagers open daily because it is fun, rewarding, and makes them feel like they are becoming a better version of themselves.
+
+Make it visually premium and startup-level quality.
