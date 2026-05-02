@@ -8,6 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 
+import { fonts } from "@/constants/typography";
 import { useColors } from "@/hooks/useColors";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -36,10 +37,7 @@ export function ScoreRing({
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withDelay(
-      200,
-      withTiming(score / 100, { duration: 1200 })
-    );
+    progress.value = withDelay(300, withTiming(score / 100, { duration: 1400 }));
   }, [score]);
 
   const animatedProps = useAnimatedProps(() => ({
@@ -54,7 +52,7 @@ export function ScoreRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={accentColor + "18"}
+          stroke={accentColor + "14"}
           strokeWidth={strokeWidth}
         />
         <AnimatedCircle
@@ -72,23 +70,17 @@ export function ScoreRing({
         />
       </Svg>
       <View style={styles.center}>
-        {label ? (
-          <>
-            <Text style={[styles.scoreNum, { color: colors.foreground }]}>
-              {score}
-            </Text>
-            <Text style={[styles.scoreLabel, { color: colors.mutedForeground }]}>
-              {label}
-            </Text>
-            {sublabel && (
-              <Text style={[styles.sublabel, { color: accentColor }]}>
-                {sublabel}
-              </Text>
-            )}
-          </>
-        ) : (
-          <Text style={[styles.scoreNum, { color: colors.foreground }]}>
-            {score}
+        <Text style={[styles.scoreNum, { color: colors.foreground, fontFamily: fonts.extraBold, fontSize: size * 0.24 }]}>
+          {score}
+        </Text>
+        {label && (
+          <Text style={[styles.scoreLabel, { color: colors.mutedForeground, fontFamily: fonts.bold }]}>
+            {label}
+          </Text>
+        )}
+        {sublabel && (
+          <Text style={[styles.sublabel, { color: accentColor, fontFamily: fonts.semiBold }]}>
+            {sublabel}
           </Text>
         )}
       </View>
@@ -97,30 +89,9 @@ export function ScoreRing({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  center: {
-    position: "absolute",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-  },
-  scoreNum: {
-    fontSize: 44,
-    fontWeight: "800",
-    letterSpacing: -2,
-  },
-  scoreLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 2,
-    textTransform: "uppercase",
-  },
-  sublabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
+  container: { alignItems: "center", justifyContent: "center" },
+  center: { position: "absolute", alignItems: "center", justifyContent: "center", gap: 1 },
+  scoreNum: { letterSpacing: -2 },
+  scoreLabel: { fontSize: 10, letterSpacing: 2, textTransform: "uppercase", marginTop: 2 },
+  sublabel: { fontSize: 11, marginTop: 2 },
 });
