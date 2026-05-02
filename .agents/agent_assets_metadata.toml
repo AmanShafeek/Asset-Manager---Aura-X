@@ -1,0 +1,20 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "dw0RC8Fm6wcDSZWLNIdIz"
+uri = "file://artifacts/aurax/assets/images/icon.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "zAEZsGfq8E6dQqC2y8xWb"
+uri = "file://artifacts/aurax/assets/images/splash_bg.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "dIPEdbLZB2XZyHOh1vaoC"
+uri = "file://artifacts/aurax/assets/images/avatar_aura.png"
+type = "image"
+title = "generated_image"
