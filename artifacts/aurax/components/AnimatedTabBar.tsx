@@ -32,8 +32,8 @@ const TABS: TabItem[] = [
   { name: "profile",  label: "Profile",  icon: "person-circle-outline", iconActive: "person-circle" },
 ];
 
-const PILL_W = 62;
-const PILL_H = 32;
+const PILL_W = 58;
+const PILL_H = 36;
 
 function TabButton({ tab, isActive, onPress, tabW }: { tab: TabItem; isActive: boolean; onPress: () => void; tabW: number }) {
   const colors = useColors();
@@ -104,8 +104,8 @@ export function AnimatedTabBar({ state, navigation }: { state: any; descriptors:
     ]).start();
   }, [activeIndex]);
 
-  const bottomPad = isWeb ? 12 : Math.max(insets.bottom, 10);
-  const barH      = 70;
+  const bottomPad = isWeb ? 12 : Math.max(insets.bottom, 12);
+  const barH      = 72;
 
   return (
     <View
@@ -135,10 +135,10 @@ export function AnimatedTabBar({ state, navigation }: { state: any; descriptors:
         ]}
       >
         <LinearGradient
-          colors={[colors.primary + "28", colors.neonPink + "18"]}
+          colors={[colors.primary + "22", colors.neonPink + "10"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.pill, { borderColor: colors.primary + "38" }]}
+          style={[styles.pill, { borderColor: colors.primary + "2E" }]}
         />
       </Animated.View>
 
@@ -172,12 +172,12 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 5,
+    paddingTop: 6,
     overflow: "hidden",
   },
   pillWrap: {
     position: "absolute",
-    top: 9,
+    top: 10,
     left: 0,
     width: PILL_W,
     height: PILL_H,
@@ -191,18 +191,18 @@ const styles = StyleSheet.create({
   tab: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
-    paddingVertical: 7,
+    gap: 1,
+    paddingVertical: 6,
   },
   iconWrap: {
     alignItems: "center",
     justifyContent: "center",
     width: 32,
-    height: 26,
+    height: 25,
   },
   label: {
-    fontSize: 9,
-    letterSpacing: 0.2,
+    fontSize: 8,
+    letterSpacing: 0.35,
     textTransform: "uppercase",
   },
 });
