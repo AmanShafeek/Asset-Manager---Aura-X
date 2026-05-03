@@ -215,9 +215,9 @@ export default function HomeScreen() {
 
         {/* ── Ring Hero ── */}
         <Animated.View style={[styles.heroSection, fs(ringAnim, 24)]}>
-          <View style={[styles.glowOrb, { backgroundColor: colors.primary + "0C" }]} />
-          <View style={[styles.glowOrbOuter, { backgroundColor: colors.primary + "05" }]} />
-          <ScoreRing score={ringScore} size={196} strokeWidth={10} label={ringLabel} sublabel={ringSubLabel} color={colors.primary} />
+          <View style={[styles.glowOrb, { backgroundColor: colors.primary + "14" }]} />
+          <View style={[styles.glowOrbOuter, { backgroundColor: colors.primary + "08" }]} />
+          <ScoreRing score={ringScore} size={208} strokeWidth={11} label={ringLabel} sublabel={ringSubLabel} color={colors.primary} />
         </Animated.View>
 
         {/* ── Stats Pills ── */}

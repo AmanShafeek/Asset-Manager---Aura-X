@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
   transformSub: { fontSize: 11, textAlign: "center" },
 
   // History
-  histCard: { borderRadius: 18, borderWidth: 1, padding: 16, marginBottom: 28, gap: 12 },
+  histCard: { borderRadius: 18, borderWidth: 1, padding: 18, marginBottom: 28, gap: 12 },
   histTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   histTitle: { fontSize: 16 },
   histStats: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
   unlockText: { color: "#fff", fontSize: 14 },
 
   // Topic picker
-  topicSection: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 10, marginBottom: 24 },
+  topicSection: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 10, marginBottom: 24 },
   topicHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
   topicHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 7 },
   topicTitle: { fontSize: 15 },

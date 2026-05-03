@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   periodText: { fontSize: 12 },
 
   // Podium
-  podium: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 8, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingTop: 16, paddingHorizontal: 12, marginBottom: 10, overflow: "hidden" },
+  podium: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 8, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingTop: 18, paddingHorizontal: 12, marginBottom: 10, overflow: "hidden" },
   podiumItem: { flex: 1, alignItems: "center", gap: 4 },
   podiumCrown: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   podiumEmoji: { fontSize: 14 },
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
 
   // LB rows
   lbCard: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
-  lbRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+  lbRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 13, gap: 10 },
   lbRankWrap: { width: 30, alignItems: "center" },
   lbRankBadge: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   lbRankText: { fontSize: 13 },
