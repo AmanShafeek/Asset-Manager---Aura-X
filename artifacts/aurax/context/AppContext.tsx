@@ -31,6 +31,12 @@ export interface PersonalityVersion {
   gradientColors: string[];
 }
 
+export interface PracticeSession {
+  score: number;
+  fillerWords: number;
+  date: string;
+}
+
 export interface UserStats {
   name: string;
   level: number;
@@ -43,6 +49,9 @@ export interface UserStats {
   onboarded: boolean;
   goals: string[];
   anxietyLevel: number;
+  practiceSessions: number;
+  practiceHistory: PracticeSession[];
+  archetype: string;
 }
 
 interface AppContextType {
@@ -51,86 +60,29 @@ interface AppContextType {
   personality: PersonalityScore;
   versions: PersonalityVersion[];
   activeVersionId: string | null;
+  loaded: boolean;
   completeMission: (id: string) => void;
   setActiveVersion: (id: string) => void;
   updatePersonality: (scores: PersonalityScore) => void;
   resetDailyMissions: () => void;
-  completeOnboarding: (payload: Partial<Pick<UserStats, "name" | "goals" | "anxietyLevel">>) => void;
+  completeOnboarding: (payload: Partial<Pick<UserStats, "name" | "goals" | "anxietyLevel" | "archetype">>) => void;
   togglePro: () => void;
+  addPracticeSession: (session: PracticeSession) => void;
 }
 
 const DEFAULT_MISSIONS: Mission[] = [
-  {
-    id: "m1",
-    title: "Hold eye contact",
-    description: "Maintain eye contact for 3 seconds during a conversation",
-    xp: 50,
-    completed: false,
-    category: "confidence",
-  },
-  {
-    id: "m2",
-    title: "Speak up",
-    description: "Add one extra sentence to a conversation today",
-    xp: 40,
-    completed: false,
-    category: "communication",
-  },
-  {
-    id: "m3",
-    title: "Give a genuine compliment",
-    description: "Tell someone something you genuinely appreciate about them",
-    xp: 60,
-    completed: false,
-    category: "social",
-  },
-  {
-    id: "m4",
-    title: "Power pose",
-    description: "Stand tall for 2 minutes before a challenge",
-    xp: 30,
-    completed: false,
-    category: "presence",
-  },
-  {
-    id: "m5",
-    title: "Start a conversation",
-    description: "Initiate a conversation with someone you don't know well",
-    xp: 80,
-    completed: false,
-    category: "social",
-  },
+  { id: "m1", title: "Hold eye contact",       description: "Maintain eye contact for 3 seconds during a conversation", xp: 50, completed: false, category: "confidence" },
+  { id: "m2", title: "Speak up",               description: "Add one extra sentence to a conversation today",             xp: 40, completed: false, category: "communication" },
+  { id: "m3", title: "Give a genuine compliment", description: "Tell someone something you genuinely appreciate about them", xp: 60, completed: false, category: "social" },
+  { id: "m4", title: "Power pose",             description: "Stand tall for 2 minutes before a challenge",               xp: 30, completed: false, category: "presence" },
+  { id: "m5", title: "Start a conversation",   description: "Initiate a conversation with someone you don't know well",  xp: 80, completed: false, category: "social" },
 ];
 
 const DEFAULT_VERSIONS: PersonalityVersion[] = [
-  {
-    id: "confident",
-    name: "Confident You",
-    tagline: "Owns every room",
-    traits: ["Decisive", "Assertive", "Magnetic", "Fearless"],
-    gradientColors: ["#7C3AED", "#A78BFA"],
-  },
-  {
-    id: "social",
-    name: "Social You",
-    tagline: "Lights up the vibe",
-    traits: ["Warm", "Funny", "Engaging", "Energetic"],
-    gradientColors: ["#EC4899", "#F9A8D4"],
-  },
-  {
-    id: "leader",
-    name: "Leader You",
-    tagline: "People follow naturally",
-    traits: ["Visionary", "Calm", "Inspiring", "Strategic"],
-    gradientColors: ["#06B6D4", "#67E8F9"],
-  },
-  {
-    id: "focused",
-    name: "Focused You",
-    tagline: "Deep work, deep impact",
-    traits: ["Disciplined", "Sharp", "Intentional", "Resilient"],
-    gradientColors: ["#10B981", "#6EE7B7"],
-  },
+  { id: "confident", name: "Confident You",  tagline: "Owns every room",          traits: ["Decisive", "Assertive", "Magnetic", "Fearless"],    gradientColors: ["#7C3AED", "#A78BFA"] },
+  { id: "social",    name: "Social You",     tagline: "Lights up the vibe",       traits: ["Warm", "Funny", "Engaging", "Energetic"],            gradientColors: ["#EC4899", "#F9A8D4"] },
+  { id: "leader",    name: "Leader You",     tagline: "People follow naturally",  traits: ["Visionary", "Calm", "Inspiring", "Strategic"],       gradientColors: ["#06B6D4", "#67E8F9"] },
+  { id: "focused",   name: "Focused You",    tagline: "Deep work, deep impact",   traits: ["Disciplined", "Sharp", "Intentional", "Resilient"], gradientColors: ["#10B981", "#6EE7B7"] },
 ];
 
 const DEFAULT_USER: UserStats = {
@@ -145,27 +97,24 @@ const DEFAULT_USER: UserStats = {
   onboarded: false,
   goals: [],
   anxietyLevel: 2,
+  practiceSessions: 0,
+  practiceHistory: [],
+  archetype: "",
 };
 
-const DEFAULT_PERSONALITY: PersonalityScore = {
-  confidence: 0,
-  expressiveness: 0,
-  presence: 0,
-  communication: 0,
-};
+const DEFAULT_PERSONALITY: PersonalityScore = { confidence: 0, expressiveness: 0, presence: 0, communication: 0 };
 
 const AppContext = createContext<AppContextType | null>(null);
-const STORAGE_KEY = "aurax_app_state";
+const STORAGE_KEY = "aurax_app_state_v2";
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserStats>(DEFAULT_USER);
   const [missions, setMissions] = useState<Mission[]>(DEFAULT_MISSIONS);
   const [personality, setPersonality] = useState<PersonalityScore>(DEFAULT_PERSONALITY);
   const [activeVersionId, setActiveVersionId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    loadState();
-  }, []);
+  useEffect(() => { loadState(); }, []);
 
   const loadState = async () => {
     try {
@@ -178,12 +127,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (saved.activeVersionId !== undefined) setActiveVersionId(saved.activeVersionId);
       }
     } catch {}
+    setLoaded(true);
   };
 
   const saveState = useCallback(async (u: UserStats, m: Mission[], p: PersonalityScore, av: string | null) => {
-    try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ user: u, missions: m, personality: p, activeVersionId: av }));
-    } catch {}
+    try { await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ user: u, missions: m, personality: p, activeVersionId: av })); } catch {}
   }, []);
 
   const completeMission = useCallback((id: string) => {
@@ -193,16 +141,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const updated = prev.map((m) => (m.id === id ? { ...m, completed: true } : m));
       setUser((prevUser) => {
         const newXP = prevUser.xp + mission.xp;
-        const newTotal = prevUser.totalMissionsCompleted + 1;
-        let level = prevUser.level;
-        let xpToNext = prevUser.xpToNext;
-        let remainingXP = newXP;
-        while (remainingXP >= xpToNext) {
-          remainingXP -= xpToNext;
-          level += 1;
-          xpToNext = Math.floor(xpToNext * 1.4);
-        }
-        const newUser: UserStats = { ...prevUser, xp: remainingXP, xpToNext, level, totalMissionsCompleted: newTotal };
+        let level = prevUser.level, xpToNext = prevUser.xpToNext, remaining = newXP;
+        while (remaining >= xpToNext) { remaining -= xpToNext; level++; xpToNext = Math.floor(xpToNext * 1.4); }
+        const newUser: UserStats = { ...prevUser, xp: remaining, xpToNext, level, totalMissionsCompleted: prevUser.totalMissionsCompleted + 1 };
         saveState(newUser, updated, personality, activeVersionId);
         return newUser;
       });
@@ -221,20 +162,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [activeVersionId, missions, personality, saveState]);
 
   const updatePersonality = useCallback((scores: PersonalityScore) => {
-    const today = new Date().toDateString();
     setPersonality(scores);
     setUser((prev) => {
-      const newUser = { ...prev, lastScanDate: today };
+      const newUser = { ...prev, lastScanDate: new Date().toDateString() };
       saveState(newUser, missions, scores, activeVersionId);
       return newUser;
     });
   }, [missions, activeVersionId, saveState]);
 
-  const resetDailyMissions = useCallback(() => {
-    setMissions(DEFAULT_MISSIONS);
-  }, []);
+  const resetDailyMissions = useCallback(() => { setMissions(DEFAULT_MISSIONS); }, []);
 
-  const completeOnboarding = useCallback((payload: Partial<Pick<UserStats, "name" | "goals" | "anxietyLevel">>) => {
+  const completeOnboarding = useCallback((payload: Partial<Pick<UserStats, "name" | "goals" | "anxietyLevel" | "archetype">>) => {
     setUser((prev) => {
       const newUser = { ...prev, ...payload, onboarded: true };
       saveState(newUser, missions, personality, activeVersionId);
@@ -250,8 +188,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [missions, personality, activeVersionId, saveState]);
 
+  const addPracticeSession = useCallback((session: PracticeSession) => {
+    setUser((prev) => {
+      const history = [session, ...prev.practiceHistory].slice(0, 10);
+      const newUser: UserStats = { ...prev, practiceSessions: prev.practiceSessions + 1, practiceHistory: history };
+      saveState(newUser, missions, personality, activeVersionId);
+      return newUser;
+    });
+  }, [missions, personality, activeVersionId, saveState]);
+
   return (
-    <AppContext.Provider value={{ user, missions, personality, versions: DEFAULT_VERSIONS, activeVersionId, completeMission, setActiveVersion, updatePersonality, resetDailyMissions, completeOnboarding, togglePro }}>
+    <AppContext.Provider value={{ user, missions, personality, versions: DEFAULT_VERSIONS, activeVersionId, loaded, completeMission, setActiveVersion, updatePersonality, resetDailyMissions, completeOnboarding, togglePro, addPracticeSession }}>
       {children}
     </AppContext.Provider>
   );

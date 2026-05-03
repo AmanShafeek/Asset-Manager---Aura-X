@@ -6,16 +6,16 @@ import {
   useFonts,
 } from "@expo-google-fonts/nunito";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
-import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AppProvider, useApp } from "@/context/AppContext";
+import { AppProvider } from "@/context/AppContext";
 
 SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
@@ -30,34 +30,11 @@ if (Platform.OS === "web") {
   document.head.appendChild(style);
 }
 
-function RootLayoutNav() {
-  const { user } = useApp();
-  const router = useRouter();
-  const segments = useSegments();
-
-  useEffect(() => {
-    const inTabs = segments[0] === "(tabs)";
-    if (!user.onboarded && inTabs) router.replace("/onboarding");
-    if (user.onboarded && segments[0] === "onboarding") router.replace("/");
-  }, [segments, user.onboarded]);
-
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="scan" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
-      <Stack.Screen name="versions" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
-      <Stack.Screen name="anxiety" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
-      <Stack.Screen name="camera" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
-      <Stack.Screen name="paywall" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
-    </Stack>
-  );
-}
-
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
   useEffect(() => { if (fontsLoaded || fontError) SplashScreen.hideAsync(); }, [fontsLoaded, fontError]);
   if (!fontsLoaded && !fontError) return null;
+
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
@@ -65,7 +42,15 @@ export default function RootLayout() {
           <GestureHandlerRootView style={styles.root}>
             <KeyboardProvider>
               <AppProvider>
-                <RootLayoutNav />
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "fade" }} />
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="scan"     options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
+                  <Stack.Screen name="versions" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
+                  <Stack.Screen name="anxiety"  options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
+                  <Stack.Screen name="camera"   options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
+                  <Stack.Screen name="paywall"  options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
+                </Stack>
               </AppProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>

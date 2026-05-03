@@ -1,9 +1,11 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import React from "react";
+import { ActivityIndicator, View } from "react-native";
 
 import { AnimatedTabBar } from "@/components/AnimatedTabBar";
+import { useApp } from "@/context/AppContext";
 
 function NativeTabLayout() {
   return (
@@ -33,6 +35,20 @@ function NativeTabLayout() {
 }
 
 export default function TabLayout() {
+  const { user, loaded } = useApp();
+
+  if (!loaded) {
+    return (
+      <View style={{ flex: 1, backgroundColor: "#06060A", alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator color="#9061F9" />
+      </View>
+    );
+  }
+
+  if (!user.onboarded) {
+    return <Redirect href="/onboarding" />;
+  }
+
   if (isLiquidGlassAvailable()) return <NativeTabLayout />;
 
   return (
