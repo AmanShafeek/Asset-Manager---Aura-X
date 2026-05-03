@@ -26,14 +26,14 @@ interface TabItem {
 
 const TABS: TabItem[] = [
   { name: "index",    label: "Home",     icon: "home-outline",          iconActive: "home" },
-  { name: "missions", label: "Missions", icon: "radio-button-off-outline", iconActive: "radio-button-on" },
+  { name: "missions", label: "Missions", icon: "clipboard-outline",      iconActive: "clipboard" },
   { name: "practice", label: "Practice", icon: "mic-outline",            iconActive: "mic" },
   { name: "social",   label: "Social",   icon: "people-outline",         iconActive: "people" },
   { name: "profile",  label: "Profile",  icon: "person-circle-outline",  iconActive: "person-circle" },
 ];
 
-const PILL_W = 48;
-const PILL_H = 48;
+const PILL_W = 58;
+const PILL_H = 34;
 
 interface TabButtonProps {
   tab: TabItem;
@@ -123,8 +123,8 @@ export function AnimatedTabBar({ state, navigation }: Props) {
     ]).start();
   }, [activeIndex, tabW]);
 
-  const bottomPad = isWeb ? 14 : Math.max(insets.bottom, 14);
-  const barH = 58;
+  const bottomPad = isWeb ? 12 : Math.max(insets.bottom, 16);
+  const barH = 70;
 
   return (
     <View
@@ -132,6 +132,7 @@ export function AnimatedTabBar({ state, navigation }: Props) {
         styles.container,
         {
           height: barH + bottomPad,
+          paddingHorizontal: 10,
           borderTopColor: colors.border,
           paddingBottom: bottomPad,
         },
@@ -150,7 +151,7 @@ export function AnimatedTabBar({ state, navigation }: Props) {
         pointerEvents="none"
         style={[
           styles.pillWrap,
-          { transform: [{ translateX: pillX }, { scale: pillScale }] },
+            { transform: [{ translateX: pillX }, { scale: pillScale }], top: 18 },
         ]}
       >
         <LinearGradient
@@ -200,7 +201,6 @@ const styles = StyleSheet.create({
   },
   pillWrap: {
     position: "absolute",
-    top: 5,
     left: 0,
     width: PILL_W,
     height: PILL_H,
@@ -215,8 +215,8 @@ const styles = StyleSheet.create({
   tab: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
-    paddingVertical: 4,
+    gap: 2,
+    paddingVertical: 10,
   },
   iconWrap: {
     alignItems: "center",
