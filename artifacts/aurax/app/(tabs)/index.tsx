@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Platform,
@@ -38,6 +38,14 @@ const TOOLS: Tool[] = [
   { id: "anxiety",  label: "Reset Mode", sub: "Calm your nerves",          icon: "leaf-outline",     iconSet: "ion", route: "/anxiety",  dot: "#34D399" },
   { id: "camera",   label: "Camera AI",  sub: "Analyze your presence",     icon: "camera-outline",   iconSet: "ion", route: "/camera",   dot: "#22D3EE" },
 ];
+
+const ARCHETYPE_CHALLENGES: Record<string, { icon: string; color: string; challenge: string; tip: string }> = {
+  magnetist: { icon: "flash",          color: "#9061F9", challenge: "Speak first in 2 conversations today",      tip: "Eye contact + first word = magnetic" },
+  charmer:   { icon: "heart",          color: "#F472B6", challenge: "Give 3 genuine, specific compliments",       tip: "Specificity is the key to real warmth" },
+  authority: { icon: "mic",            color: "#22D3EE", challenge: "Pause 2 sec before answering every question", tip: "Silence signals authority, not hesitation" },
+  connector: { icon: "people",         color: "#34D399", challenge: "Ask 1 deep follow-up question per convo",    tip: "People love being truly heard" },
+};
+const DEFAULT_CHALLENGE = { icon: "trophy", color: "#FBBF24", challenge: "Start 1 conversation you'd normally avoid", tip: "Confidence is built in discomfort" };
 
 const GOAL_LABELS: Record<string, string> = {
   interviews: "Job interviews",
@@ -147,6 +155,22 @@ export default function HomeScreen() {
   const daysToNextLevel = Math.max(1, Math.ceil((user.xpToNext - user.xp) / avgXPPerDay));
   const daysTo5 = Math.max(1, Math.ceil(((5 - user.level) * 200) / avgXPPerDay));
 
+  // Daily archetype challenge
+  const archetypeKey = user.archetype?.toLowerCase() ?? "";
+  const dailyChallenge = ARCHETYPE_CHALLENGES[archetypeKey] ?? DEFAULT_CHALLENGE;
+  const [challengeDone, setChallengeStateDone] = useState(false);
+  const challengeScaleAnim = useRef(new Animated.Value(1)).current;
+
+  const completeChallenge = () => {
+    if (challengeDone) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Animated.sequence([
+      Animated.timing(challengeScaleAnim, { toValue: 0.96, duration: 80, useNativeDriver: true }),
+      Animated.spring(challengeScaleAnim, { toValue: 1, useNativeDriver: true, damping: 12 }),
+    ]).start();
+    setChallengeStateDone(true);
+  };
+
   // Goal
   const primaryGoal = user.goals[0] ?? "";
   const goalColor   = GOAL_COLORS[primaryGoal] ?? colors.primary;
@@ -252,6 +276,69 @@ export default function HomeScreen() {
           )}
         </Animated.View>
 
+        {/* ── Daily Archetype Challenge ── */}
+        <Animated.View style={[fs(contentAnim, 8), { marginBottom: 20 }]}>
+          <Animated.View style={{ transform: [{ scale: challengeScaleAnim }] }}>
+            <TouchableOpacity
+              onPress={completeChallenge}
+              activeOpacity={0.88}
+              style={[
+                styles.challengeCard,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: challengeDone ? dailyChallenge.color + "50" : dailyChallenge.color + "22",
+                },
+              ]}
+            >
+              <LinearGradient
+                colors={[dailyChallenge.color + "10", "transparent"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
+              {/* Done overlay glow */}
+              {challengeDone && (
+                <LinearGradient
+                  colors={[dailyChallenge.color + "18", "transparent"]}
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
+              <View style={[styles.challengeIconWrap, { backgroundColor: dailyChallenge.color + "18" }]}>
+                <Ionicons name={dailyChallenge.icon as any} size={20} color={dailyChallenge.color} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.challengeTopRow}>
+                  <Text style={[styles.challengeEyebrow, { color: dailyChallenge.color, fontFamily: fonts.extraBold }]}>
+                    DAILY CHALLENGE
+                  </Text>
+                  {challengeDone && (
+                    <View style={[styles.doneChip, { backgroundColor: dailyChallenge.color + "20" }]}>
+                      <Ionicons name="checkmark" size={11} color={dailyChallenge.color} />
+                      <Text style={[styles.doneText, { color: dailyChallenge.color, fontFamily: fonts.extraBold }]}>Done</Text>
+                    </View>
+                  )}
+                </View>
+                <Text style={[styles.challengeText, { color: colors.foreground, fontFamily: fonts.bold }]}>
+                  {dailyChallenge.challenge}
+                </Text>
+                <Text style={[styles.challengeTip, { color: colors.mutedForeground, fontFamily: fonts.regular }]}>
+                  {dailyChallenge.tip}
+                </Text>
+              </View>
+              {!challengeDone && (
+                <View style={[styles.challengeCheck, { borderColor: dailyChallenge.color + "50" }]}>
+                  <View style={{ width: 10, height: 10, borderRadius: 5 }} />
+                </View>
+              )}
+              {challengeDone && (
+                <View style={[styles.challengeCheckDone, { backgroundColor: dailyChallenge.color }]}>
+                  <Ionicons name="checkmark" size={14} color="#fff" />
+                </View>
+              )}
+            </TouchableOpacity>
+          </Animated.View>
+        </Animated.View>
+
         {/* ── Today Missions ── */}
         <Animated.View style={[{ marginBottom: 28 }, fs(contentAnim, 12)]}>
           <View style={styles.sectionHeader}>
@@ -329,4 +416,16 @@ const styles = StyleSheet.create({
   versionBar: { width: 3, alignSelf: "stretch", minHeight: 36 },
   versionLabel: { fontSize: 14, marginBottom: 2 },
   versionTagline: { fontSize: 12 },
+
+  // Daily challenge
+  challengeCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 18, borderWidth: 1, overflow: "hidden" },
+  challengeIconWrap: { width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  challengeTopRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 3 },
+  challengeEyebrow: { fontSize: 9, letterSpacing: 1.2, textTransform: "uppercase" },
+  challengeText: { fontSize: 14, lineHeight: 19, marginBottom: 3 },
+  challengeTip: { fontSize: 11.5, lineHeight: 16 },
+  doneChip: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8 },
+  doneText: { fontSize: 10 },
+  challengeCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  challengeCheckDone: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", flexShrink: 0 },
 });

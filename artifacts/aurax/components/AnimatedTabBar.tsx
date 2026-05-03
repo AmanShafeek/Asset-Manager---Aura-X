@@ -25,50 +25,34 @@ interface TabItem {
 }
 
 const TABS: TabItem[] = [
-  { name: "index",    label: "Home",     icon: "home-outline",          iconActive: "home" },
-  { name: "missions", label: "Missions", icon: "clipboard-outline",      iconActive: "clipboard" },
-  { name: "practice", label: "Practice", icon: "mic-outline",            iconActive: "mic" },
-  { name: "social",   label: "Social",   icon: "people-outline",         iconActive: "people" },
-  { name: "profile",  label: "Profile",  icon: "person-circle-outline",  iconActive: "person-circle" },
+  { name: "index",    label: "Home",     icon: "home-outline",         iconActive: "home" },
+  { name: "missions", label: "Missions", icon: "clipboard-outline",     iconActive: "clipboard" },
+  { name: "practice", label: "Practice", icon: "mic-outline",           iconActive: "mic" },
+  { name: "social",   label: "Social",   icon: "people-outline",        iconActive: "people" },
+  { name: "profile",  label: "Profile",  icon: "person-circle-outline", iconActive: "person-circle" },
 ];
 
-const PILL_W = 58;
-const PILL_H = 34;
+const PILL_W = 52;
+const PILL_H = 36;
 
-interface TabButtonProps {
-  tab: TabItem;
-  isActive: boolean;
-  onPress: () => void;
-  tabW: number;
-}
-
-function TabButton({ tab, isActive, onPress, tabW }: TabButtonProps) {
+function TabButton({ tab, isActive, onPress, tabW }: { tab: TabItem; isActive: boolean; onPress: () => void; tabW: number }) {
   const colors = useColors();
-  const iconScale = useRef(new Animated.Value(isActive ? 1 : 0.9)).current;
-  const iconOpacity = useRef(new Animated.Value(isActive ? 1 : 0.4)).current;
+  const scale   = useRef(new Animated.Value(isActive ? 1 : 0.88)).current;
+  const opacity = useRef(new Animated.Value(isActive ? 1 : 0.38)).current;
 
   useEffect(() => {
     Animated.parallel([
-      Animated.spring(iconScale, {
-        toValue: isActive ? 1 : 0.88,
-        useNativeDriver: true,
-        speed: 30,
-        bounciness: 4,
-      }),
-      Animated.timing(iconOpacity, {
-        toValue: isActive ? 1 : 0.38,
-        duration: 200,
-        useNativeDriver: true,
-      }),
+      Animated.spring(scale,   { toValue: isActive ? 1 : 0.88, useNativeDriver: true, speed: 30, bounciness: 4 }),
+      Animated.timing(opacity, { toValue: isActive ? 1 : 0.38, duration: 200, useNativeDriver: true }),
     ]).start();
   }, [isActive]);
 
   return (
     <TouchableOpacity activeOpacity={1} onPress={onPress} style={[styles.tab, { width: tabW }]}>
-      <Animated.View style={[styles.iconWrap, { transform: [{ scale: iconScale }], opacity: iconOpacity }]}>
+      <Animated.View style={[styles.iconWrap, { transform: [{ scale }], opacity }]}>
         <Ionicons
           name={(isActive ? tab.iconActive : tab.icon) as any}
-          size={23}
+          size={22}
           color={isActive ? colors.primary : colors.foreground}
         />
       </Animated.View>
@@ -78,7 +62,7 @@ function TabButton({ tab, isActive, onPress, tabW }: TabButtonProps) {
           {
             color: isActive ? colors.primary : colors.mutedForeground,
             fontFamily: isActive ? fonts.extraBold : fonts.semiBold,
-            opacity: iconOpacity,
+            opacity,
           },
         ]}
       >
@@ -88,43 +72,40 @@ function TabButton({ tab, isActive, onPress, tabW }: TabButtonProps) {
   );
 }
 
-interface Props {
-  state: any;
-  descriptors: any;
-  navigation: any;
-}
-
-export function AnimatedTabBar({ state, navigation }: Props) {
+export function AnimatedTabBar({ state, navigation }: { state: any; descriptors: any; navigation: any }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
 
-  const tabW = width / TABS.length;
+  const tabW        = width / TABS.length;
   const activeIndex = state.index;
 
-  const pillX = useRef(new Animated.Value(activeIndex * tabW + (tabW - PILL_W) / 2)).current;
+  // Pill X: center the pill within each tab slot, no horizontal padding offset
+  const pillTargetX = (idx: number) => idx * tabW + (tabW - PILL_W) / 2;
+
+  const pillX     = useRef(new Animated.Value(pillTargetX(activeIndex))).current;
   const pillScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.parallel([
       Animated.spring(pillX, {
-        toValue: activeIndex * tabW + (tabW - PILL_W) / 2,
+        toValue: pillTargetX(activeIndex),
         useNativeDriver: true,
         damping: 22,
-        stiffness: 260,
-        mass: 0.7,
+        stiffness: 280,
+        mass: 0.65,
       }),
       Animated.sequence([
-        Animated.spring(pillScale, { toValue: 0.82, useNativeDriver: true, speed: 60, bounciness: 0 }),
-        Animated.spring(pillScale, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 12 }),
+        Animated.spring(pillScale, { toValue: 0.84, useNativeDriver: true, speed: 60, bounciness: 0 }),
+        Animated.spring(pillScale, { toValue: 1,    useNativeDriver: true, speed: 16, bounciness: 10 }),
       ]),
     ]).start();
-  }, [activeIndex, tabW]);
+  }, [activeIndex]);
 
-  const bottomPad = isWeb ? 12 : Math.max(insets.bottom, 16);
-  const barH = 70;
+  const bottomPad = isWeb ? 10 : Math.max(insets.bottom, 12);
+  const barH      = 62;
 
   return (
     <View
@@ -132,37 +113,36 @@ export function AnimatedTabBar({ state, navigation }: Props) {
         styles.container,
         {
           height: barH + bottomPad,
-          paddingHorizontal: 10,
-          borderTopColor: colors.border,
           paddingBottom: bottomPad,
+          borderTopColor: colors.border,
         },
       ]}
     >
       {/* Background */}
       {isIOS ? (
-        <BlurView intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={55} tint="dark" style={StyleSheet.absoluteFill} />
       ) : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background + "F5" }]} />
       )}
       <View style={[StyleSheet.absoluteFill, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]} />
 
-      {/* Gradient pill */}
+      {/* Animated gradient pill */}
       <Animated.View
         pointerEvents="none"
         style={[
           styles.pillWrap,
-            { transform: [{ translateX: pillX }, { scale: pillScale }], top: 18 },
+          { transform: [{ translateX: pillX }, { scale: pillScale }] },
         ]}
       >
         <LinearGradient
-          colors={[colors.primary + "22", colors.neonPink + "14"]}
+          colors={[colors.primary + "28", colors.neonPink + "18"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.pill, { borderColor: colors.primary + "30" }]}
+          style={[styles.pill, { borderColor: colors.primary + "38" }]}
         />
       </Animated.View>
 
-      {/* Tabs */}
+      {/* Tab buttons */}
       {TABS.map((tab, index) => (
         <TabButton
           key={tab.name}
@@ -173,11 +153,7 @@ export function AnimatedTabBar({ state, navigation }: Props) {
             if (index !== activeIndex) {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             }
-            const event = navigation.emit({
-              type: "tabPress",
-              target: state.routes[index].key,
-              canPreventDefault: true,
-            });
+            const event = navigation.emit({ type: "tabPress", target: state.routes[index].key, canPreventDefault: true });
             if (!event.defaultPrevented) {
               navigation.navigate({ name: state.routes[index].name, merge: true });
             }
@@ -196,11 +172,12 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: "row",
     alignItems: "center",
+    paddingTop: 6,
     overflow: "hidden",
-    paddingTop: 5,
   },
   pillWrap: {
     position: "absolute",
+    top: 8,
     left: 0,
     width: PILL_W,
     height: PILL_H,
@@ -210,22 +187,22 @@ const styles = StyleSheet.create({
     height: PILL_H,
     borderRadius: PILL_H / 2,
     borderWidth: 1,
-    flex: 1,
   },
   tab: {
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
-    paddingVertical: 10,
+    paddingVertical: 6,
   },
   iconWrap: {
     alignItems: "center",
     justifyContent: "center",
     width: 32,
-    height: 28,
+    height: 26,
   },
   label: {
-    fontSize: 9.5,
-    letterSpacing: 0.1,
+    fontSize: 9,
+    letterSpacing: 0.2,
+    textTransform: "uppercase",
   },
 });
