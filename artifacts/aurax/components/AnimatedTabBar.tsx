@@ -32,8 +32,8 @@ const TABS: TabItem[] = [
   { name: "profile",  label: "Profile",  icon: "person-circle-outline", iconActive: "person-circle" },
 ];
 
-const PILL_W = 52;
-const PILL_H = 36;
+const PILL_W = 58;
+const PILL_H = 34;
 
 function TabButton({ tab, isActive, onPress, tabW }: { tab: TabItem; isActive: boolean; onPress: () => void; tabW: number }) {
   const colors = useColors();
@@ -104,8 +104,8 @@ export function AnimatedTabBar({ state, navigation }: { state: any; descriptors:
     ]).start();
   }, [activeIndex]);
 
-  const bottomPad = isWeb ? 10 : Math.max(insets.bottom, 12);
-  const barH      = 62;
+  const bottomPad = isWeb ? 12 : Math.max(insets.bottom, 14);
+  const barH      = 68;
 
   return (
     <View
@@ -172,12 +172,12 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 6,
+    paddingTop: 8,
     overflow: "hidden",
   },
   pillWrap: {
     position: "absolute",
-    top: 8,
+    top: 10,
     left: 0,
     width: PILL_W,
     height: PILL_H,
@@ -191,18 +191,18 @@ const styles = StyleSheet.create({
   tab: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
-    paddingVertical: 6,
+    gap: 3,
+    paddingVertical: 8,
   },
   iconWrap: {
     alignItems: "center",
     justifyContent: "center",
     width: 32,
-    height: 26,
+    height: 28,
   },
   label: {
-    fontSize: 9,
-    letterSpacing: 0.2,
+    fontSize: 10,
+    letterSpacing: 0.3,
     textTransform: "uppercase",
   },
 });
